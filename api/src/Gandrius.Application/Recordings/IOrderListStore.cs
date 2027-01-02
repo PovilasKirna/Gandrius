@@ -3,8 +3,23 @@ namespace Gandrius.Application.Recordings;
 /// <summary>The lists, and which run works on one. What became of a line is in <see cref="IRecordingOrderStore"/>.</summary>
 public interface IOrderListStore
 {
-    /// <returns>False when it's there already, or when another one isn't finished.</returns>
-    Task<bool> AddAsync(OrderList list, DateTimeOffset at, CancellationToken cancellationToken);
+    /// <returns>
+    /// The id of the list that counts: this one, also when it was there already, or the one that isn't finished yet. Null when
+    /// one of the orders was there already, by itself or on another list.
+    /// </returns>
+    Task<Guid?> AddAsync(OrderList list, DateTimeOffset at, CancellationToken cancellationToken);
+
+    Task<OrderListProgress?> FindAsync(Guid list, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>The one that was begun last, finished or not.</summary>
+    Task<OrderListProgress?> FindLatestAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The lines after this number that had their turn. The one that's being made isn't there yet. An earlier line is there
+    /// again when its answer came after it counted as lost.
+    /// </summary>
+    Task<IReadOnlyList<MadeLine>> ListMadeAsync(
+        Guid list, int after, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>
     /// Wishes that a list stops. The run that has it finishes the line in hand and ends it. Without a run, it ends now.

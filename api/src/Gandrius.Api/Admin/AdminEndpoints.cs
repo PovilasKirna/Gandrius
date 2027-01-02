@@ -31,6 +31,7 @@ internal static class AdminEndpoints
         admin.MapInsights();
         admin.MapReleases();
         admin.MapSounds();
+        admin.MapRecordingLists();
         admin.MapPeople();
         admin.MapKeys();
         admin.MapHistory();

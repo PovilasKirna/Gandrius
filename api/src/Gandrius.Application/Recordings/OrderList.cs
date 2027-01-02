@@ -5,6 +5,9 @@ namespace Gandrius.Application.Recordings;
 /// <param name="By">Whose account it is.</param>
 public sealed record OrderList(Guid Id, Guid By, IReadOnlyList<RecordingOrder> Orders)
 {
+    /// <summary>Nobody may be watching, so one mistake can't cost more than this.</summary>
+    public const int MaxCredits = 10_000;
+
     public int Credits => Orders.Sum(order => order.Credits);
 }
 
@@ -28,3 +31,24 @@ public enum OrderListEnd
     /// <summary>The person who began it may no longer make recordings.</summary>
     NotAllowed,
 }
+
+/// <summary>How far a list is.</summary>
+/// <param name="Name">What the others call the person who began it. Null when their account was erased.</param>
+/// <param name="Failed">Those that had their turn, but have no recording.</param>
+/// <param name="IsStopping">Someone wished it, but a line is still being made.</param>
+/// <param name="End">Null while it isn't finished.</param>
+public sealed record OrderListProgress(
+    Guid Id,
+    Guid By,
+    string? Name,
+    DateTimeOffset At,
+    int Lines,
+    int Made,
+    int Failed,
+    bool IsStopping,
+    OrderListEnd? End);
+
+/// <summary>What became of one line.</summary>
+/// <param name="Number">From 1, in the order in which they're made.</param>
+/// <param name="Text">As <see cref="SpokenText.KeyOf"/> writes it.</param>
+public sealed record MadeLine(int Number, string Text, Voice Voice, Recording? Recording, RecordingProblem? Problem);

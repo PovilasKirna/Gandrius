@@ -3830,6 +3830,232 @@
         }
       }
     },
+    "/api/admin/recordings/lists": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Has many lines read aloud, one after the other, which costs credits. Learners don't hear them yet.",
+        "description": "Sending the same id again never pays again. It says how far the first one is. A 409 has the other list that's being made, and nothing of this one is ordered.",
+        "operationId": "StartRecordingList",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordingListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingListResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/recordings/lists/latest": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The list that was begun last, finished or not. A 204 when there never was one.",
+        "operationId": "GetLatestRecordingList",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingListResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/admin/recordings/lists/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "How far a list is, and what became of its lines.",
+        "operationId": "GetRecordingList",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "description": "Only the lines after this number, and those whose answer came so late that they counted as lost.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingListLines"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/recordings/lists/{id}/stop": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Stops a list. The line that's being made is still finished, because it's paid. Safe to repeat.",
+        "operationId": "StopRecordingList",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/admin/people": {
       "get": {
         "tags": [
@@ -6654,6 +6880,44 @@
           }
         }
       },
+      "ListedLine": {
+        "required": [
+          "id",
+          "text",
+          "voice",
+          "way",
+          "reads"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Made by the browser for each line.",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "description": "Of the line, as it's written or as the recordings have it."
+          },
+          "voice": {
+            "$ref": "#/components/schemas/Voice"
+          },
+          "way": {
+            "$ref": "#/components/schemas/RecordingWay"
+          },
+          "reads": {
+            "type": "string",
+            "description": "What the voice reads, such as \"Čia yra kava. Kava.\""
+          },
+          "meaning": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it means in English, for a sentence."
+          }
+        }
+      },
       "LiveVersion": {
         "required": [
           "number",
@@ -6760,6 +7024,16 @@
             "type": "boolean"
           }
         }
+      },
+      "OrderListEnd": {
+        "enum": [
+          "done",
+          "stopped",
+          "no-credits",
+          "too-many-problems",
+          "no-key",
+          "not-allowed"
+        ]
       },
       "PasskeyOptions": {
         "required": [
@@ -7078,6 +7352,159 @@
             "type": [
               "null",
               "string"
+            ]
+          }
+        }
+      },
+      "RecordingListLine": {
+        "required": [
+          "number",
+          "text",
+          "voice",
+          "recording",
+          "problem"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "text": {
+            "type": "string",
+            "description": "As the recordings have it."
+          },
+          "voice": {
+            "$ref": "#/components/schemas/Voice"
+          },
+          "recording": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Null when something went wrong.",
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
+          },
+          "problem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecordingProblem"
+              }
+            ]
+          }
+        }
+      },
+      "RecordingListLines": {
+        "required": [
+          "list",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "list": {
+            "$ref": "#/components/schemas/RecordingListResponse"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordingListLine"
+            },
+            "description": "Those that had their turn, in order. The one that's being made isn't there yet."
+          }
+        }
+      },
+      "RecordingListRequest": {
+        "required": [
+          "id",
+          "credits",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Made by the browser for each press of the button.",
+            "format": "uuid"
+          },
+          "credits": {
+            "type": "integer",
+            "description": "The price of all lines that was on the button. Another one is refused.",
+            "format": "int32"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListedLine"
+            },
+            "description": "In the order in which they're made."
+          }
+        }
+      },
+      "RecordingListResponse": {
+        "required": [
+          "id",
+          "by",
+          "isMine",
+          "at",
+          "lines",
+          "made",
+          "failed",
+          "isStopping",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who began it. Null when their account was erased."
+          },
+          "isMine": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "integer",
+            "description": "How many there are in all.",
+            "format": "int32"
+          },
+          "made": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "description": "Those that had their turn, but have no recording.",
+            "format": "int32"
+          },
+          "isStopping": {
+            "type": "boolean",
+            "description": "Someone stopped it, but a line is still being made."
+          },
+          "end": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why nothing more is made. Null while it isn't finished.",
+                "$ref": "#/components/schemas/OrderListEnd"
+              }
             ]
           }
         }

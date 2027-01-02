@@ -326,7 +326,6 @@ public sealed class WorkOnOrderListTests : DatabaseTest
 
         Assert.Single(added, isAdded => isAdded);
         await RunAsync();
-        Assert.False(await TryAddAsync(lists[Array.IndexOf(added, true)]));
         Assert.True(await TryAddAsync(lists[Array.IndexOf(added, false)]));
     }
 
@@ -387,8 +386,9 @@ public sealed class WorkOnOrderListTests : DatabaseTest
         return list;
     }
 
-    private Task<bool> TryAddAsync(OrderList list) =>
-        RunAsync<IOrderListStore, bool>(lists => lists.AddAsync(list, _clock.Time, default));
+    /// <returns>Whether this list counts, and not one from before.</returns>
+    private async Task<bool> TryAddAsync(OrderList list) =>
+        await RunAsync<IOrderListStore, Guid?>(lists => lists.AddAsync(list, _clock.Time, default)) == list.Id;
 
     /// <param name="reads">The last sentence of each is the text.</param>
     private static OrderList NewList(Guid by, params string[] reads) =>

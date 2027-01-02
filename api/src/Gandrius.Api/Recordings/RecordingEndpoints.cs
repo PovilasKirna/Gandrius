@@ -33,6 +33,7 @@ internal static class RecordingEndpoints
         options.Converters.Add(new JsonStringEnumConverter<Voice>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<RecordingWay>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<RecordingProblem>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
+        options.Converters.Add(new JsonStringEnumConverter<OrderListEnd>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
     }
 
     private static async Task<Results<Ok<IReadOnlyList<Recording>>, StatusCodeHttpResult>> GetRecordingsAsync(

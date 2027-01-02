@@ -3,7 +3,7 @@ namespace Gandrius.Application.Recordings;
 /// <summary>What was ordered, by whom, and what it cost. It's written down before anything is paid.</summary>
 public interface IRecordingOrderStore
 {
-    /// <returns>False when it's there already.</returns>
+    /// <returns>False when it's there already, or when a list has a line with this id.</returns>
     Task<bool> AddAsync(RecordingOrder order, Guid by, DateTimeOffset at, CancellationToken cancellationToken);
 
     /// <summary>Adds the recording, but no text plays it yet.</summary>
@@ -25,13 +25,16 @@ public sealed record OrderedRecording(
     Guid Id, DateTimeOffset At, int Credits, Recording? Recording, RecordingProblem? Problem)
 {
     /// <summary>Longer than ElevenLabs and the store together may take.</summary>
-    private static readonly TimeSpan Longest = TimeSpan.FromMinutes(2);
+    public static readonly TimeSpan Longest = TimeSpan.FromMinutes(2);
 
     /// <summary>When the server stopped in the middle, nobody could write that down. So it shows only with time.</summary>
     public OrderedRecording AsOf(DateTimeOffset now) =>
-        this is { Recording: null, Problem: null } && now - At > Longest
+        this is { Recording: null, Problem: null } && At < LostBefore(now)
             ? this with { Problem = RecordingProblem.NoAnswer }
             : this;
+
+    /// <summary>An order from before this time gets no answer any more.</summary>
+    public static DateTimeOffset LostBefore(DateTimeOffset now) => now - Longest;
 }
 
 /// <param name="By">Whose account it was.</param>

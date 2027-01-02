@@ -1073,6 +1073,77 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/recordings/lists': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Has many lines read aloud, one after the other, which costs credits. Learners don't hear them yet.
+     * @description Sending the same id again never pays again. It says how far the first one is. A 409 has the other list that's being made, and nothing of this one is ordered.
+     */
+    post: operations['StartRecordingList'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/recordings/lists/latest': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The list that was begun last, finished or not. A 204 when there never was one. */
+    get: operations['GetLatestRecordingList'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/recordings/lists/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** How far a list is, and what became of its lines. */
+    get: operations['GetRecordingList'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/recordings/lists/{id}/stop': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Stops a list. The line that's being made is still finished, because it's paid. Safe to repeat. */
+    post: operations['StopRecordingList'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/admin/people': {
     parameters: {
       query?: never;
@@ -1850,6 +1921,21 @@ export interface components {
       /** Format: uint32 */
       version: number;
     };
+    ListedLine: {
+      /**
+       * Format: uuid
+       * @description Made by the browser for each line.
+       */
+      id: string;
+      /** @description Of the line, as it's written or as the recordings have it. */
+      text: string;
+      voice: components['schemas']['Voice'];
+      way: components['schemas']['RecordingWay'];
+      /** @description What the voice reads, such as "Čia yra kava. Kava." */
+      reads: string;
+      /** @description What it means in English, for a sentence. */
+      meaning?: null | string;
+    };
     LiveVersion: {
       /** Format: int32 */
       number: number;
@@ -1886,6 +1972,8 @@ export interface components {
       line: components['schemas']['WrittenLine'];
       isHeld: boolean;
     };
+    /** @enum {unknown} */
+    OrderListEnd: 'done' | 'stopped' | 'no-credits' | 'too-many-problems' | 'no-key' | 'not-allowed';
     PasskeyOptions: {
       /** @description For PublicKeyCredential.parseCreationOptionsFromJSON or parseRequestOptionsFromJSON. */
       options: components['schemas']['JsonElement'];
@@ -1980,6 +2068,58 @@ export interface components {
       number?: null | number;
       says?: null | string;
       meaning?: null | string;
+    };
+    RecordingListLine: {
+      /** Format: int32 */
+      number: number;
+      /** @description As the recordings have it. */
+      text: string;
+      voice: components['schemas']['Voice'];
+      recording: null | components['schemas']['Recording'];
+      problem: null | components['schemas']['RecordingProblem'];
+    };
+    RecordingListLines: {
+      list: components['schemas']['RecordingListResponse'];
+      /** @description Those that had their turn, in order. The one that's being made isn't there yet. */
+      lines: components['schemas']['RecordingListLine'][];
+    };
+    RecordingListRequest: {
+      /**
+       * Format: uuid
+       * @description Made by the browser for each press of the button.
+       */
+      id: string;
+      /**
+       * Format: int32
+       * @description The price of all lines that was on the button. Another one is refused.
+       */
+      credits: number;
+      /** @description In the order in which they're made. */
+      lines: components['schemas']['ListedLine'][];
+    };
+    RecordingListResponse: {
+      /** Format: uuid */
+      id: string;
+      /** @description Who began it. Null when their account was erased. */
+      by: null | string;
+      isMine: boolean;
+      /** Format: date-time */
+      at: string;
+      /**
+       * Format: int32
+       * @description How many there are in all.
+       */
+      lines: number;
+      /** Format: int32 */
+      made: number;
+      /**
+       * Format: int32
+       * @description Those that had their turn, but have no recording.
+       */
+      failed: number;
+      /** @description Someone stopped it, but a line is still being made. */
+      isStopping: boolean;
+      end: null | components['schemas']['OrderListEnd'];
     };
     RecordingMade: {
       recording: null | components['schemas']['Recording'];
@@ -5680,6 +5820,199 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ReleaseConflict'];
+        };
+      };
+    };
+  };
+  StartRecordingList: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordingListRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecordingListResponse'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecordingListResponse'];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetLatestRecordingList: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecordingListResponse'];
+        };
+      };
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetRecordingList: {
+    parameters: {
+      query?: {
+        /** @description Only the lines after this number, and those whose answer came so late that they counted as lost. */
+        after?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecordingListLines'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  StopRecordingList: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
     };

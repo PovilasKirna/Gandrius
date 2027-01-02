@@ -70,8 +70,13 @@ internal static class SoundEndpoints
             return Refuse($"It costs {order.Credits} credits, not {request.Credits}.");
         }
 
-        return await make.ExecuteAsync(order, context.ReadMember().LearnerId, cancellationToken) is { } ordered
-            ? TypedResults.Ok(new RecordingMade(ordered.Recording, ordered.Problem, ordered.Credits))
+        if (await make.ExecuteAsync(order, context.ReadMember().LearnerId, cancellationToken) is { } ordered)
+        {
+            return TypedResults.Ok(new RecordingMade(ordered.Recording, ordered.Problem, ordered.Credits));
+        }
+
+        return make.IsPossible
+            ? Refuse("A line of a list has this id.")
             : TypedResults.Problem(
                 "The keys for ElevenLabs and the store aren't set.", statusCode: StatusCodes.Status503ServiceUnavailable);
     }

@@ -1,6 +1,6 @@
 # Making many recordings in the background
 
-Agreed, 2 January 2027. [The trial](../adr/0026-runs-that-start-each-other.md) worked. The server can make a list by now, but nothing in the panel begins one yet. It changes ["Many at once"](admin-build.md#from-a-bad-recording-to-a-good-one) in the admin panel.
+Agreed, 2 January 2027. [The trial](../adr/0026-runs-that-start-each-other.md) worked. The server can make a list by now and has the endpoints for the panel, but Check doesn't use them yet. It changes ["Many at once"](admin-build.md#from-a-bad-recording-to-a-good-one) in the admin panel.
 
 ## Why
 
@@ -104,9 +104,9 @@ The first four are under `/api/admin` and need `MakeRecordings`.
 
 | Endpoint | Does |
 | --- | --- |
-| `POST /recordings/lists` | Saves a list and starts it. Each line is checked as for a single recording. The same id again answers with the list as it is. A 409 with the other list, if one is being made |
-| `GET /recordings/lists/latest` | The newest list: its id, how many are made, who started it, and whether it ended and why. Check asks this when it opens |
-| `GET /recordings/lists/{id}?after=` | The same for this list, and what became of its lines after that number. Check stays with one list until it has seen its end, so it never mixes two |
+| `POST /recordings/lists` | Saves a list and starts it. Each line is checked as for a single recording. The same id again answers with the list as it is. A 409 with the other list, if one is being made. A 400 for another price, or for more than 10,000 credits |
+| `GET /recordings/lists/latest` | The newest list: its id, how many are made, who started it, and whether it ended and why. A 204 if there never was one. Check asks this when it opens |
+| `GET /recordings/lists/{id}?after=` | The same for this list, and what became of its lines after that number. An earlier line comes again when its sound came after it counted as lost. Check stays with one list until it has seen its end, so it never mixes two |
 | `POST /recordings/lists/{id}/stop` | Asks it to stop. Safe to repeat |
 | `POST /api/recordings/run` | One run, outside `/api/admin`. Only with `CRON_SECRET`. Without a list it does nothing |
 
@@ -129,7 +129,7 @@ The hourly schedule wakes the database for about five minutes. The [reminders](r
 
 1. *Done:* **try out the chain on the test site,** with pretend work and no credits. It works, and [decision 26](../adr/0026-runs-that-start-each-other.md) says what it showed.
 2. *Done:* the two tables, the run and the schedule. In the code it's an `OrderList`, and `WorkOnOrderList` is one run. Tests: two runs at once, a run that was given up for dead and comes back, a server that dies before and after paying, a stop while a line is being made, no credits, a key that goes missing, three problems in a row, also when one of them is a dead server, and an admin who becomes an editor.
-3. The four endpoints of the panel. Tests: the same list twice, two lists at once, another price, and someone without the right.
+3. *Done:* the four endpoints of the panel. Tests: the same list twice, two lists at once, another price, and someone without the right.
 4. Check uses them, and `useMany` goes. The board "Recordings that sound wrong" shows the new states first. Tests: closing the page and coming back, a list from someone else, and a second list that starts right after the first.
 
 Then a first real list of 20 lines on the live site, and someone listens to them.
