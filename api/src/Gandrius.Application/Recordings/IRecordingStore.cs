@@ -22,8 +22,7 @@ public interface IRecordingStore
         DateTimeOffset at,
         CancellationToken cancellationToken);
 
-    /// <returns>Whether this sound is a recording of the same text in the same voice already.</returns>
-    Task<bool> HasAsync(Recording recording, CancellationToken cancellationToken);
+    Task<Recording?> FindAsync(string hash, CancellationToken cancellationToken);
 
     /// <summary>Adds one and notes it in the history, but no text plays it yet. Adding it again changes nothing.</summary>
     /// <exception cref="RecordingNotSavedException">It's the recording of another text or voice.</exception>

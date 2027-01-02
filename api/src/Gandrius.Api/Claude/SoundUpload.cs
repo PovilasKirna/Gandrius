@@ -45,6 +45,8 @@ internal static class SoundUpload
                 null => TypedResults.Ok(new SavedSound(sent.Recording.Text, sent.Recording.Hash)),
                 AddProblem.NoSound => Refuse(
                     StatusCodes.Status400BadRequest, "It has to be an mp3 with 44,100 samples a second, of at most 30 seconds."),
+                AddProblem.OfAnotherText => Refuse(
+                    StatusCodes.Status409Conflict, "Since then, this file is the recording of another text, or in another voice."),
                 _ => Refuse(StatusCodes.Status400BadRequest, "The file has another SHA-256 than the one that add_sound was given."),
             };
         }

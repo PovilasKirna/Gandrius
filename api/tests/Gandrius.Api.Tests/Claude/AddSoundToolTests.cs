@@ -98,6 +98,21 @@ public sealed class AddSoundToolTests(ReleasedCourse released) : IClassFixture<R
         Assert.Contains("\"langas\" by Rima", await FailAsync("lova", sound: sound), StringComparison.Ordinal);
     }
 
+    /// <summary>Sending it again would never help, so it isn't the answer of a store that refuses.</summary>
+    [PostgresFact]
+    public async Task AFileOfTwoTextsIsOnlyAddedToTheFirst()
+    {
+        var sound = NewMp3();
+        var first = await AskAsync("Kur mano knyga?", sound);
+        var second = await AskAsync("Čia mano kambarys.", sound);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(first, sound)).Status);
+
+        await RefusesAsync(HttpStatusCode.Conflict, "is the recording of another text", second, sound);
+
+        Assert.Single(_panel!.Voices.Saved);
+        Assert.Empty(await ListAsync("Čia mano kambarys."));
+    }
+
     [PostgresFact]
     public async Task AnAddressTakesOnlyTheFileItIsFor()
     {

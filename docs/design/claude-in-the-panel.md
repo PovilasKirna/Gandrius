@@ -121,6 +121,7 @@ The owner puts the key into Claude once, as a custom connector with the address 
 | One line of a list can't be read | None of that list is saved, and the answer says which line it is |
 | A file isn't an mp3 like the others, is another one than announced, or didn't arrive whole | It's refused, and the answer says why. The address still works |
 | A file is sent too late, or after the key has ended | A 404. Claude asks for a new address |
+| One file is announced for two texts | The first one that arrives counts. The other gets a 409 |
 | The store doesn't take the file | A 503, and nothing is added. Claude can send it again |
 | A file says something else than its text | The server can't hear that. The person who chooses it does |
 | A line has a problem | It's saved and waits, as in the panel. The answer has the problem |

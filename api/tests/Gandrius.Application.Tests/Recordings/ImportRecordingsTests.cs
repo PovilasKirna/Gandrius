@@ -139,7 +139,7 @@ public sealed class ImportRecordingsTests
             return Task.FromResult(recordings.Count + byVoice.Count);
         }
 
-        public Task<bool> HasAsync(Recording recording, CancellationToken cancellationToken) =>
+        public Task<Recording?> FindAsync(string hash, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task AddAsync(SentRecording sent, DateTimeOffset at, CancellationToken cancellationToken) =>

@@ -74,9 +74,8 @@ internal sealed class RecordingStore(GandriusDbContext database) : IRecordingSto
             },
             cancellationToken);
 
-    public Task<bool> HasAsync(Recording recording, CancellationToken cancellationToken) =>
-        database.Recordings.AnyAsync(
-            row => row.Hash == recording.Hash && row.Text == recording.Text && row.Voice == recording.Voice, cancellationToken);
+    public async Task<Recording?> FindAsync(string hash, CancellationToken cancellationToken) =>
+        (await database.Recordings.AsNoTracking().SingleOrDefaultAsync(row => row.Hash == hash, cancellationToken))?.ToRecording();
 
     public Task AddAsync(SentRecording sent, DateTimeOffset at, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(

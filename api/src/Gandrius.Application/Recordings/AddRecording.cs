@@ -16,7 +16,7 @@ public sealed class AddRecording(IRecordingStore recordings, ISoundReader sounds
     private static readonly TimeSpan Longest = TimeSpan.FromSeconds(30);
 
     /// <returns>Null when it's there now, also when it was before.</returns>
-    /// <exception cref="RecordingNotSavedException">The store refused it, or it's the recording of something else.</exception>
+    /// <exception cref="RecordingNotSavedException">The store refused it.</exception>
     public async Task<AddProblem?> ExecuteAsync(
         SentRecording sent, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
     {
@@ -32,9 +32,9 @@ public sealed class AddRecording(IRecordingStore recordings, ISoundReader sounds
         }
 
         // Each time that a file is saved counts towards the store's limit.
-        if (await recordings.HasAsync(sent.Recording, cancellationToken))
+        if (await recordings.FindAsync(file.Hash, cancellationToken) is { } known)
         {
-            return null;
+            return (known.Text, known.Voice) == (sent.Recording.Text, sent.Recording.Voice) ? null : AddProblem.OfAnotherText;
         }
 
         // First the file. A row without one would be silent.
@@ -54,4 +54,7 @@ public enum AddProblem
 
     /// <summary>It isn't the one that was announced, or not all of it arrived.</summary>
     AnotherFile,
+
+    /// <summary>It's there, as the recording of another text or in another voice.</summary>
+    OfAnotherText,
 }
