@@ -34,44 +34,41 @@ public sealed partial class WorkOnOrderList(
     public async Task<bool> ExecuteAsync(OrderListTurn turn, CancellationToken stopping)
     {
         var end = clock.GetUtcNow() + BeginsLinesFor;
-        while (clock.GetUtcNow() < end && !stopping.IsCancellationRequested)
+        while (await FindNextAsync(turn) is { } next)
         {
-            if (!await MakeNextAsync(turn))
+            var now = clock.GetUtcNow();
+            if (now >= end || stopping.IsCancellationRequested)
+            {
+                return await GoesOnAsync(turn, await lists.GiveBackAsync(turn, CancellationToken.None));
+            }
+
+            if (!await GoesOnAsync(
+                turn, await lists.OrderAsync(turn, next, now, now + KeepsListFor, CancellationToken.None)))
             {
                 return false;
             }
+
+            await make.MakeAsync(next);
         }
 
-        return await GoesOnAsync(turn, await lists.GiveBackAsync(turn, CancellationToken.None));
+        return false;
     }
 
-    /// <returns>False when the list has ended, or another run has it.</returns>
-    private async Task<bool> MakeNextAsync(OrderListTurn turn)
+    /// <summary>
+    /// Also ends the list when there's a reason. The run asks this after its last line too, so the next one only begins when
+    /// there's something to do.
+    /// </summary>
+    /// <returns>Null when nothing more may be made.</returns>
+    private async Task<RecordingOrder?> FindNextAsync(OrderListTurn turn)
     {
         var rest = await lists.ReadRestAsync(turn.List, ProblemsInARow, CancellationToken.None);
-        var now = clock.GetUtcNow();
-        if (FindEnd(rest, now) is { } end)
+        if (await FindEndAsync(turn, rest) is not { } end)
         {
-            return await EndAsync(turn, end);
+            return rest.Next;
         }
 
-        if (rest.Next is not { } next)
-        {
-            return await EndAsync(turn, OrderListEnd.Done);
-        }
-
-        if (await members.FindAsync(turn.By, CancellationToken.None) is not { } member || !member.May(Right.MakeRecordings))
-        {
-            return await EndAsync(turn, OrderListEnd.NotAllowed);
-        }
-
-        if (!await GoesOnAsync(turn, await lists.OrderAsync(turn, next, now, now + KeepsListFor, CancellationToken.None)))
-        {
-            return false;
-        }
-
-        await make.MakeAsync(next);
-        return true;
+        await EndAsync(turn, end);
+        return null;
     }
 
     private async Task<bool> GoesOnAsync(OrderListTurn turn, TurnResult result)
@@ -81,15 +78,17 @@ public sealed partial class WorkOnOrderList(
             case TurnResult.Done:
                 return true;
             case TurnResult.HasToStop:
-                return await EndAsync(turn, OrderListEnd.Stopped);
+                await EndAsync(turn, OrderListEnd.Stopped);
+                return false;
             default:
                 LogLost(turn.List, turn.Run);
                 return false;
         }
     }
 
-    private OrderListEnd? FindEnd(OrderListRest rest, DateTimeOffset now)
+    private async Task<OrderListEnd?> FindEndAsync(OrderListTurn turn, OrderListRest rest)
     {
+        var now = clock.GetUtcNow();
         var problems = rest.Last.Select(order => order.AsOf(now).Problem).ToList();
         if (problems is [RecordingProblem.NoCredits, ..])
         {
@@ -101,15 +100,26 @@ public sealed partial class WorkOnOrderList(
             return OrderListEnd.TooManyProblems;
         }
 
-        return rest.Next is not null && !make.IsPossible ? OrderListEnd.NoKey : null;
+        if (rest.Next is null)
+        {
+            return OrderListEnd.Done;
+        }
+
+        if (!make.IsPossible)
+        {
+            return OrderListEnd.NoKey;
+        }
+
+        return await members.FindAsync(turn.By, CancellationToken.None) is { } member && member.May(Right.MakeRecordings)
+            ? null
+            : OrderListEnd.NotAllowed;
     }
 
     /// <summary>A word that couldn't be cut out says nothing about the next one.</summary>
     private static bool WillProbablyComeAgain(RecordingProblem? problem) =>
         problem is RecordingProblem.Refused or RecordingProblem.NoAnswer or RecordingProblem.NotSaved;
 
-    /// <returns>Always false, because there's nothing left to do.</returns>
-    private async Task<bool> EndAsync(OrderListTurn turn, OrderListEnd why)
+    private async Task EndAsync(OrderListTurn turn, OrderListEnd why)
     {
         if (await lists.EndAsync(turn, why, clock.GetUtcNow(), CancellationToken.None) is { } end)
         {
@@ -119,8 +129,6 @@ public sealed partial class WorkOnOrderList(
         {
             LogLost(turn.List, turn.Run);
         }
-
-        return false;
     }
 
     [LoggerMessage(LogLevel.Information, "The list {List} has ended: {End}")]

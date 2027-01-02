@@ -66,14 +66,14 @@ public sealed class RunEndpointsTests(ReleasedCourse released) : IClassFixture<R
         using var vercel = new Vercel();
         using var api = On(vercel);
         vercel.InnerHandler = api.Server.CreateHandler();
-        var list = await AddListAsync(api, "Kava.", "Arbata.", "Pienas.");
+        var list = await AddListAsync(api, "Kava.", "Arbata.", "Pienas.", "Duona.");
         _voices.WhileReading = PassAMinuteAsync;
 
         using var response = await RunAsync(api, $"Bearer {Secret}", token: "token 0");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         await WaitForEndAsync(list);
-        Assert.Equal(["Rima: Kava.", "Rima: Arbata.", "Rima: Pienas."], _voices.Read);
+        Assert.Equal(["Rima: Kava.", "Rima: Arbata.", "Rima: Pienas.", "Rima: Duona."], _voices.Read);
         Assert.Equal(["token 0", "token 1", "token 2"], vercel.Calls.Select(call => call.Token));
         Assert.All(vercel.Calls, call => Assert.Equal($"Bearer {Secret}", call.Authorization));
     }

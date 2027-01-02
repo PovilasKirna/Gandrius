@@ -152,6 +152,22 @@ public sealed class WorkOnOrderListTests : DatabaseTest
         Assert.True(await TryAddAsync(NewList(list.By, "Pienas.")));
     }
 
+    [PostgresTheory]
+    [InlineData(SpeechProblem.NoCredits, 1, "NoCredits")]
+    [InlineData(SpeechProblem.Refused, 3, "TooManyProblems")]
+    [InlineData(null, 4, "Done")]
+    public async Task WhatEndsAListIsNotLeftToTheNextRun(SpeechProblem? problem, int lines, string end)
+    {
+        var list = await AddAsync("Kava.", "Arbata.", "Pienas.", "Duona.");
+        _voices.Problem = problem;
+        _voices.WhileReading = () => _voices.Read.Count == lines ? PassAsync(TimeSpan.FromSeconds(61)) : Task.CompletedTask;
+
+        Assert.False(await RunAsync());
+
+        Assert.Equal(lines, _voices.Read.Count);
+        Assert.Equal(end, await ReadEndAsync(list));
+    }
+
     [PostgresFact]
     public async Task AStopDuringTheLastLineOfARunLeavesNothingToTheNextOne()
     {
