@@ -60,7 +60,7 @@ internal static class RecordingListEndpoints
             var counts = await lists.AddAsync(list, clock.GetUtcNow(), cancellationToken);
             if (counts is not { } id)
             {
-                return Refuse("One of the recordings is on another list.");
+                return Refuse("One of the recordings was ordered before.");
             }
 
             if (id != request.Id)
@@ -92,7 +92,7 @@ internal static class RecordingListEndpoints
         IOrderListStore lists,
         TimeProvider clock,
         CancellationToken cancellationToken,
-        [Description("Only the lines after this number.")] int after = 0)
+        [Description("Only the lines after this number, and those whose answer came so late that they counted as lost.")] int after = 0)
     {
         // In this order. Otherwise it could say that the list has ended, and leave out the last line.
         var now = clock.GetUtcNow();

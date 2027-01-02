@@ -3976,7 +3976,7 @@
           {
             "name": "after",
             "in": "query",
-            "description": "Only the lines after this number.",
+            "description": "Only the lines after this number, and those whose answer came so late that they counted as lost.",
             "schema": {
               "type": "integer",
               "format": "int32",

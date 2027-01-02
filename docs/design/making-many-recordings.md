@@ -106,7 +106,7 @@ The first four are under `/api/admin` and need `MakeRecordings`.
 | --- | --- |
 | `POST /recordings/lists` | Saves a list and starts it. Each line is checked as for a single recording. The same id again answers with the list as it is. A 409 with the other list, if one is being made. A 400 for another price, or for more than 10,000 credits |
 | `GET /recordings/lists/latest` | The newest list: its id, how many are made, who started it, and whether it ended and why. A 204 if there never was one. Check asks this when it opens |
-| `GET /recordings/lists/{id}?after=` | The same for this list, and what became of its lines after that number. Check stays with one list until it has seen its end, so it never mixes two |
+| `GET /recordings/lists/{id}?after=` | The same for this list, and what became of its lines after that number. An earlier line comes again when its sound came after it counted as lost. Check stays with one list until it has seen its end, so it never mixes two |
 | `POST /recordings/lists/{id}/stop` | Asks it to stop. Safe to repeat |
 | `POST /api/recordings/run` | One run, outside `/api/admin`. Only with `CRON_SECRET`. Without a list it does nothing |
 

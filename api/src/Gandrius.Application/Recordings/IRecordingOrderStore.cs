@@ -25,7 +25,7 @@ public sealed record OrderedRecording(
     Guid Id, DateTimeOffset At, int Credits, Recording? Recording, RecordingProblem? Problem)
 {
     /// <summary>Longer than ElevenLabs and the store together may take.</summary>
-    private static readonly TimeSpan Longest = TimeSpan.FromMinutes(2);
+    public static readonly TimeSpan Longest = TimeSpan.FromMinutes(2);
 
     /// <summary>When the server stopped in the middle, nobody could write that down. So it shows only with time.</summary>
     public OrderedRecording AsOf(DateTimeOffset now) =>

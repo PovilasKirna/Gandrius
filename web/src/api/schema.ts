@@ -5938,7 +5938,7 @@ export interface operations {
   GetRecordingList: {
     parameters: {
       query?: {
-        /** @description Only the lines after this number. */
+        /** @description Only the lines after this number, and those whose answer came so late that they counted as lost. */
         after?: number;
       };
       header?: never;

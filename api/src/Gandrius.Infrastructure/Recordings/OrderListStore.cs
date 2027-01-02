@@ -19,7 +19,8 @@ internal sealed class OrderListStore(GandriusDbContext database) : IOrderListSto
                 }
 
                 var orders = list.Orders.Select(order => order.Id).ToList();
-                if (await database.OrderListLines.AnyAsync(line => orders.Contains(line.OrderId), cancellation))
+                if (await database.OrderListLines.AnyAsync(line => orders.Contains(line.OrderId), cancellation)
+                    || await database.RecordingOrders.AnyAsync(order => orders.Contains(order.Id), cancellation))
                 {
                     return null;
                 }
@@ -40,8 +41,9 @@ internal sealed class OrderListStore(GandriusDbContext database) : IOrderListSto
         Guid list, int after, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var rows = await database.OrderListLines.AsNoTracking()
-            .Where(line => line.ListId == list && line.Number > after)
+            .Where(line => line.ListId == list)
             .Join(database.RecordingOrders, line => line.OrderId, order => order.Id, (line, order) => new { Line = line, Order = order })
+            .Where(row => row.Line.Number > after || row.Order.FinishedAt > row.Order.At + OrderedRecording.Longest)
             .LeftJoin(
                 database.Recordings,
                 row => row.Order.Hash,

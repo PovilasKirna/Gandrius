@@ -181,6 +181,24 @@ public sealed class RecordingListEndpointsTests : IClassFixture<ReleasedCourse>,
     }
 
     [PostgresFact]
+    public async Task ASoundThatComesAfterItCountedAsLostIsStillShown()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var list = NewList("Kava.", "Arbata.");
+        await StartAsync(ona, list);
+        await WaitForEndAsync(ona, list.Id);
+        Assert.Empty((await ReadAsync(ona, list.Id, after: 2)).Lines);
+
+        await _released.Database.ExecuteAsync(
+            $"UPDATE course.recording_orders SET finished_at = at + interval '3 minutes' WHERE id = '{list.Lines[0].Id}'");
+
+        // The page has seen both, and the first one as lost.
+        var late = Assert.Single((await ReadAsync(ona, list.Id, after: 2)).Lines);
+        Assert.Equal((1, null), (late.Number, late.Problem));
+        Assert.NotNull(late.Recording);
+    }
+
+    [PostgresFact]
     public async Task AListThatDoesNotFitIsRefusedAndNothingIsSaved()
     {
         var ona = await _panel!.NewMemberAsync(Role.Admin);
@@ -220,6 +238,25 @@ public sealed class RecordingListEndpointsTests : IClassFixture<ReleasedCourse>,
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Single(Voices.Read);
+    }
+
+    [PostgresFact]
+    public async Task ALineCannotHaveTheIdOfASingleRecording()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var list = NewList("Arbata.");
+        using (var single = await ona.Browser.PostAsJsonAsync(
+            "/api/admin/recordings",
+            new { id = list.Lines[0].Id, text = "Kava.", voice = "rima", way = "alone", reads = "Kava.", credits = 5 }))
+        {
+            Assert.Equal(HttpStatusCode.OK, single.StatusCode);
+        }
+
+        // Otherwise it would count as made, with the sound of the other word.
+        using var response = await SendAsync(ona, list);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Null(await ReadLatestAsync(ona));
     }
 
     [PostgresFact]

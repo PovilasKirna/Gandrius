@@ -5,7 +5,7 @@ public interface IOrderListStore
 {
     /// <returns>
     /// The id of the list that counts: this one, also when it was there already, or the one that isn't finished yet. Null when
-    /// one of the orders is on another list.
+    /// one of the orders was there already, by itself or on another list.
     /// </returns>
     Task<Guid?> AddAsync(OrderList list, DateTimeOffset at, CancellationToken cancellationToken);
 
@@ -14,7 +14,10 @@ public interface IOrderListStore
     /// <summary>The one that was begun last, finished or not.</summary>
     Task<OrderListProgress?> FindLatestAsync(DateTimeOffset now, CancellationToken cancellationToken);
 
-    /// <summary>The lines after this number that had their turn. The one that's being made isn't there yet.</summary>
+    /// <summary>
+    /// The lines after this number that had their turn. The one that's being made isn't there yet. An earlier line is there
+    /// again when its answer came after it counted as lost.
+    /// </summary>
     Task<IReadOnlyList<MadeLine>> ListMadeAsync(
         Guid list, int after, DateTimeOffset now, CancellationToken cancellationToken);
 
