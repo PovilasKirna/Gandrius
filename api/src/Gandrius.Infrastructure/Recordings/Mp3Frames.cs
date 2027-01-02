@@ -21,16 +21,20 @@ internal sealed class Mp3Frames
 
     public int Count => _starts.Count - 1;
 
+    /// <summary>Whether nothing else comes after the last one.</summary>
+    public bool IsWhole => _starts[^1] == _file.Length;
+
     /// <returns>Null when it isn't an mp3 with 44,100 samples a second, as the ones we order are.</returns>
     public static Mp3Frames? Read(ReadOnlyMemory<byte> file)
     {
         var frames = new Mp3Frames(file);
         var bytes = file.Span;
-        var at = SkipTags(bytes);
+        var first = SkipTags(bytes);
+        var at = first;
         while (LengthOfFrame(bytes[at..]) is { } length && at + length <= bytes.Length)
         {
             // The first can be a list of numbers about the whole file, which a shorter one makes wrong.
-            if (frames._starts.Count > 0 || !HoldsNumbers(bytes.Slice(at, length)))
+            if (at != first || !HoldsNumbers(bytes.Slice(at, length)))
             {
                 frames._starts.Add(at);
             }

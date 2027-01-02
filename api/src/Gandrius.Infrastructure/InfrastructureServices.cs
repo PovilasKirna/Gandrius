@@ -79,7 +79,7 @@ public static class InfrastructureServices
     {
         services.AddHttpClient<IRecordingFiles, VercelBlob>(VercelBlob.Configure);
         services.AddHttpClient<ISpeechMaker, ElevenLabs>(ElevenLabs.Configure);
-        return services.AddSingleton<ISentenceCutter, SentenceCutter>();
+        return services.AddSingleton<ISentenceCutter, SentenceCutter>().AddSingleton<ISoundReader, SoundReader>();
     }
 
     private static IServiceCollection AddStores(this IServiceCollection services, bool direct) => services

@@ -35,8 +35,22 @@ Built. Agreed with the owner, 1 January 2027. Learners don't have the 25 topics 
 | `change_line` | Corrects a line. It waits, and learners keep the old text until then | yes |
 | `take_out_line` | Takes out a line that learners have never had | yes |
 | `mark_ready` | Marks lines as ready, but only those that a person marked as right | yes |
+| `add_sound` | Adds a recording that Claude has as a file, such as one joined from the good parts of two others. Learners don't hear it until a person chooses it | yes |
 
 They use the same code as the panel, so the same rules count, and nothing is checked in two places.
+
+### A recording from a file
+
+A voice often gets one word wrong, and another one the next time. Then the good parts of two recordings make a right one, for no credits. Claude can cut and join them on its own computer. This is how the result gets into the panel:
+
+1. Claude calls `add_sound` with the text, the voice, the SHA-256 of the file, and what it was made from.
+2. The answer has an address, and Claude sends the file there with `PUT`.
+3. The server checks the file and keeps it. It's now the newest recording of that text, and the panel shows what it was made from.
+4. A person listens to it and presses "Use this one", as with any other new one.
+
+The file doesn't go through the tool itself, because a tool only takes text. Claude would have to write out about 20,000 letters without a mistake.
+
+**The address is the permission.** It's signed with the keys that protect the cookies, and says for which text, voice and file it is, in whose name, and until when. So it takes that one file and nothing else, for ten minutes, and only while the key works. Nothing about it is in the database. Sending the same file twice changes nothing.
 
 ### What it can't do, and why
 
@@ -46,7 +60,8 @@ They use the same code as the panel, so the same rules count, and nothing is che
 | Release, or go back to an earlier version | It reaches every learner at once |
 | Save something as ready straight away | The panel can do that for a single line. Here it would go around the check |
 | Say that a word is right which the dictionary doesn't have | The same. Claude says which word it is, and a person allows it |
-| Make or choose recordings | Making one costs credits. Choosing one says that it sounds right |
+| Have a voice read something | It costs credits |
+| Choose the recording that learners hear | It says that it sounds right, and Claude can't hear it |
 | People, roles, history | Names and addresses, and not needed for the course |
 | Wrong answers and reports | Learners write those. A text from a stranger could try to give Claude orders. It needs more thought first |
 
@@ -82,12 +97,14 @@ The owner puts the key into Claude once, as a custom connector with the address 
 | --- | --- |
 | `admin.keys` | New: whose, its name, the hash, the owner's stamp, which changes when they're signed out everywhere, since when they had their role, when it was made, last used and when it ends, and when someone ended it |
 | `admin.changes` | One more column: which key was used. Empty when a person did it |
+| `course.recordings` | One more column: what a file was made from. Empty for all others |
 
 ### Endpoints
 
 | | |
 | --- | --- |
 | `POST /api/mcp` | For Claude. Needs a key |
+| `PUT /api/uploads/{ticket}` | Takes the one file that `add_sound` gave this address for |
 | `GET /api/admin/keys` | The keys, without the keys themselves |
 | `POST /api/admin/keys` | Makes one. The only answer that has the key in it |
 | `DELETE /api/admin/keys/{id}` | Ends one |
@@ -102,12 +119,17 @@ The owner puts the key into Claude once, as a custom connector with the address 
 | It stops after 12 of 25 topics | Those 12 are complete. Claude looks at the course and goes on with the next |
 | Someone has pasted some of the topics by hand | The same. What's there isn't added again |
 | One line of a list can't be read | None of that list is saved, and the answer says which line it is |
+| A file isn't an mp3 like the others, is another one than announced, or didn't arrive whole | It's refused, and the answer says why. The address still works |
+| A file is sent too late, or after the key has ended | A 404. Claude asks for a new address |
+| One file is announced for two texts | The first one that arrives counts. The other gets a 409 |
+| The store doesn't take the file | A 503, and nothing is added. Claude can send it again |
+| A file says something else than its text | The server can't hear that. The person who chooses it does |
 | A line has a problem | It's saved and waits, as in the panel. The answer has the problem |
 | Someone changed a line in the meantime | It stays as it is. Claude gets the new text and can look again |
 | Claude corrects a line that was checked | It has to be checked again, whatever changed. Today a check only belongs to the Lithuanian and the English, so it would still count after another tip or alternative. So each line has a number that goes up when Claude changes it, and a check belongs to that number too. One of what was there before doesn't count, in the panel either, also when it's sent later |
 | A release takes a line along just as Claude takes it out | Both wait for the same lock, and Claude can't take out a line or change a topic that any release has had |
 | The course still comes from git, as on the test site | On the live site that's over. The test site says that its next deployment replaces everything |
-| Someone gets hold of the key | They can write drafts until an admin ends it. Learners see none of it, and lines can be taken out again |
+| Someone gets hold of the key | They can write drafts and add recordings until an admin ends it. Learners see and hear none of it, and lines can be taken out again. A recording stays in the list, like all others |
 
 ## Order of work, one pull request each
 
@@ -134,5 +156,5 @@ Step 1 also adds a [decision record](../adr/README.md) for the key, and a line i
 
 ## Later
 
-- Recordings, with the price first and a limit for each key.
+- Having a voice read something, with the price first and a limit for each key.
 - What learners get wrong, once it's clear how to treat text from strangers.

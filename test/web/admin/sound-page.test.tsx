@@ -20,10 +20,20 @@ type Options = {
   wide?: boolean;
   /** Someone found it right, so the page isn't opened from the list of those that sound wrong. */
   rightNote?: string;
+  /** It came as a file. */
+  madeFrom?: string | null;
 };
 
 /** The page for "tortas", which has one recording that sounds wrong. */
-async function open({ rights, canMake = true, made, sound, wide = true, rightNote }: Options = {}) {
+async function open({
+  rights,
+  canMake = true,
+  made,
+  sound,
+  wide = true,
+  rightNote,
+  madeFrom = null,
+}: Options = {}) {
   const orders: RecordingOrder[] = [];
   const chosen: object[] = [];
   let spoken = first;
@@ -50,7 +60,7 @@ async function open({ rights, canMake = true, made, sound, wide = true, rightNot
         saved('1', 't', 'sound', { isRight: !!rightNote, note: rightNote ?? 'like English' }),
       ],
       '/api/admin/recordings': [
-        { recording: first, addedAt: '2026-12-12T10:00:00Z', isSpoken: true, reads: null },
+        { recording: first, addedAt: '2026-12-12T10:00:00Z', isSpoken: true, reads: null, madeFrom },
       ],
       '/api/admin/recordings/credits': { canMake, used: [] },
     };
@@ -118,6 +128,13 @@ test('a note that’s under the title isn’t in the row as well', async () => {
 test('a note that isn’t under the title is in the row, also for the one in the course', async () => {
   await open({ rightNote: 'a bit fast' });
   expect(await screen.findByRole('listitem')).toHaveTextContent(/Sounds right\s*a bit fast/);
+});
+
+test('one that came as a file says what it was made from, and not how it was read', async () => {
+  await open({ madeFrom: '"Tor" from one recording, the rest from another' });
+  const row = await screen.findByRole('listitem');
+  expect(row).toHaveTextContent('Made from: "Tor" from one recording, the rest from another');
+  expect(row).not.toHaveTextContent('Alone');
 });
 
 test('another way, voice and sentence change the price, and a mistake costs nothing', async () => {

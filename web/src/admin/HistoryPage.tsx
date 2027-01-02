@@ -148,7 +148,7 @@ function Changed({ entry }: { entry: HistoryEntry }): ReactNode {
   const subject = lineId ?? topicId;
   if (subject) return <ChangedLine text={about ?? subject} changes={changes ?? []} />;
   if (kind === 'word-allowed') return <span lang="lt">{about}</span>;
-  if (kind !== 'recording-chosen') return about ?? LEFT;
+  if (kind !== 'recording-chosen' && kind !== 'recording-added') return about ?? LEFT;
   return (
     <>
       <span lang="lt" className="block">

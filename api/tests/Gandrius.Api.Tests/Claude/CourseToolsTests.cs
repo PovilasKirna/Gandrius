@@ -42,7 +42,7 @@ public sealed class CourseToolsTests(ReleasedCourse released) : IClassFixture<Re
             ["get_course", "get_next_release", "get_rules", "get_sounds", "get_topic", "try_lines"],
             byReading[true].Order(StringComparer.Ordinal));
         Assert.Equal(
-            ["add_lines", "add_topic", "change_line", "change_topic", "mark_ready", "take_out_line"],
+            ["add_lines", "add_sound", "add_topic", "change_line", "change_topic", "mark_ready", "take_out_line"],
             byReading[false].Order(StringComparer.Ordinal));
         Assert.All(tools, tool => Assert.False(string.IsNullOrWhiteSpace(tool.Description)));
     }

@@ -19,9 +19,12 @@ internal sealed class StoredRecording
 
     public string? Meaning { get; init; }
 
+    /// <summary>For one that came as a file, what Claude made it from.</summary>
+    public string? MadeFrom { get; init; }
+
     public required DateTimeOffset AddedAt { get; init; }
 
-    public static StoredRecording From(Recording recording, DateTimeOffset addedAt) => new()
+    public static StoredRecording From(Recording recording, DateTimeOffset addedAt, string? madeFrom = null) => new()
     {
         Hash = recording.Hash,
         Text = recording.Text,
@@ -30,6 +33,7 @@ internal sealed class StoredRecording
         Number = recording.Number,
         Says = recording.Says,
         Meaning = recording.Meaning,
+        MadeFrom = madeFrom,
         AddedAt = addedAt,
     };
 

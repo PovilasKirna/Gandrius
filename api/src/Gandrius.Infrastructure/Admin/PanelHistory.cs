@@ -76,7 +76,7 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
 
     private static ChangeKind[] KindsOf(HistoryPart? part) => part switch
     {
-        HistoryPart.Course => [ChangeKind.RecordingChosen, ChangeKind.WordAllowed, ChangeKind.TopicAdded, ChangeKind.TopicChanged, .. StoredChange.LineKinds],
+        HistoryPart.Course => [ChangeKind.RecordingChosen, ChangeKind.RecordingAdded, ChangeKind.WordAllowed, ChangeKind.TopicAdded, ChangeKind.TopicChanged, .. StoredChange.LineKinds],
         HistoryPart.People => [ChangeKind.RoleGiven, ChangeKind.RoleTaken, ChangeKind.SignedOut],
         HistoryPart.Releases => [],
         null => Enum.GetValues<ChangeKind>(),
@@ -116,7 +116,7 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
             .Where(row => row.At >= from && row.At < before && kinds.Contains(row.Kind))
             .OrderByDescending(row => row.Id)
             .ToListAsync(cancellationToken);
-        var hashes = changes.Where(row => row.Kind == ChangeKind.RecordingChosen)
+        var hashes = changes.Where(row => row.Kind is ChangeKind.RecordingChosen or ChangeKind.RecordingAdded)
             .SelectMany(row => new[] { StoredChange.ValueOf(row.Before, "hash"), StoredChange.ValueOf(row.After, "hash") })
             .Distinct().ToList();
         var recordings = await database.Recordings.AsNoTracking()
@@ -139,7 +139,7 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
             };
             return change.Kind switch
             {
-                ChangeKind.RecordingChosen => entry with
+                ChangeKind.RecordingChosen or ChangeKind.RecordingAdded => entry with
                 {
                     About = course.ByText.GetValueOrDefault(change.Subject)?.Text ?? change.Subject,
                     RecordingBefore = recordings.GetValueOrDefault(StoredChange.ValueOf(change.Before, "hash") ?? Nothing),
@@ -274,6 +274,7 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
         ChangeKind.RoleTaken => HistoryKind.RoleTaken,
         ChangeKind.SignedOut => HistoryKind.SignedOut,
         ChangeKind.RecordingChosen => HistoryKind.RecordingChosen,
+        ChangeKind.RecordingAdded => HistoryKind.RecordingAdded,
         ChangeKind.LineAdded => HistoryKind.LineAdded,
         ChangeKind.LineChanged => HistoryKind.LineChanged,
         ChangeKind.LineTakenOut => HistoryKind.LineTakenOut,

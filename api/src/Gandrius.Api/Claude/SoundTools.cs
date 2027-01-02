@@ -24,6 +24,7 @@ internal sealed class SoundTools(CompareDraft compare, ReadChecks checks, ICheck
         + "\"recordings\" has every one that's kept, the newest first. \"isPlayed\" is the one that learners hear, and those before it are newer and wait for a person. "
         + "\"way\" is how it was made: alone, list (cut out of a list of words), words-before (cut out from behind a sentence) or sentence (the whole sentence in \"says\" is heard). "
         + "\"reads\" is exactly what a person typed for the voice, such as capitals for the stress. It's left out when the recording wasn't made in the panel. "
+        + "\"madeFrom\" is what you said about a file that you added. "
         + "\"check\" is right, wrong, or nothing yet, with the person's \"note\". \"earlierWrong\" has each other time that someone said it sounds wrong. Choosing a recording counts as right too. "
         + "The sound is at /recordings/<hash>.mp3 on the website. \"count\" is how many texts there are, and \"next\" is the \"from\" for the rest.")]
     public async Task<SoundList> GetSoundsAsync(
@@ -108,6 +109,7 @@ internal sealed record TextWithSounds(
 
 internal sealed record LineOfSound(string Id, string TopicId);
 
+/// <param name="MadeFrom">For one that came as a file.</param>
 /// <param name="IsPlayed">True or left out.</param>
 /// <param name="Says">What it says, when that's more than the text.</param>
 /// <param name="Reads">What was typed for the voice to read.</param>
@@ -120,6 +122,7 @@ internal sealed record SoundDetails(
     RecordingWay Way,
     string? Says,
     string? Reads,
+    string? MadeFrom,
     bool? IsPlayed,
     DateTimeOffset AddedAt,
     string? Check,
@@ -138,6 +141,7 @@ internal sealed record SoundDetails(
             recording.Way,
             recording.Says,
             kept.Reads,
+            kept.MadeFrom,
             recording.Hash == text.Recording?.Hash ? true : null,
             kept.AddedAt,
             check.InWords(),

@@ -34,4 +34,6 @@ public sealed record NewRecordings(int Count, Recording Newest);
 /// <param name="AddedAt">When it was made, or for the first ones, when they came into the database.</param>
 /// <param name="IsSpoken">Whether it's played there now.</param>
 /// <param name="Reads">What was typed for the voice to read. Null when it wasn't made in the panel.</param>
-public sealed record KeptRecording(Recording Recording, DateTimeOffset AddedAt, bool IsSpoken, string? Reads);
+/// <param name="MadeFrom">For one that came as a file, what Claude made it from.</param>
+public sealed record KeptRecording(
+    Recording Recording, DateTimeOffset AddedAt, bool IsSpoken, string? Reads, string? MadeFrom = null);

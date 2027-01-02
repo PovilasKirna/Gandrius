@@ -1596,6 +1596,7 @@ export interface components {
       | 'role-taken'
       | 'signed-out'
       | 'recording-chosen'
+      | 'recording-added'
       | 'line-added'
       | 'line-changed'
       | 'line-taken-out'
@@ -2000,6 +2001,8 @@ export interface components {
       isSpoken: boolean;
       /** @description What was typed for the voice to read. Null when it wasn't made in the panel. */
       reads: null | string;
+      /** @description For one that came as a file, what Claude made it from. */
+      madeFrom: null | string;
     };
     /** @enum {unknown} */
     RecordingProblem: 'no-credits' | 'refused' | 'no-answer' | 'not-cut' | 'not-saved';

@@ -39,7 +39,7 @@ The owner makes new ones in the panel, whenever they want, without anyone's help
 3. "Use this one", or "Try again". The same words come out a little different each time. All tries stay in a list, to compare them.
 4. The chosen one is in the course at once. Learners hear it the next time they open the app. It counts as right, so nobody has to listen to it again.
 
-The earlier recording stays, and can be chosen again. Each row only says what sets it apart: the way, if it isn't the usual one for that line, what was typed, if it isn't the usual spelling, and what someone said about it. A line can have many tries, and they have to be easy to compare.
+The earlier recording stays, and can be chosen again. Each row only says what sets it apart: the way, if it isn't the usual one for that line, what was typed, if it isn't the usual spelling, and what someone said about it. One that [came as a file](claude-in-the-panel.md#a-recording-from-a-file) says what it was made from. A line can have many tries, and they have to be easy to compare.
 
 A line without a recording, or with one that sounds wrong, plays its newest one in Check. "Both are right" there chooses it as well, so nobody has to open each line after making many at once. Until then learners don't hear it, and "Sound is wrong" leaves it out. Only someone who may make recordings gets the new ones.
 

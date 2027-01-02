@@ -1,4 +1,5 @@
 using Gandrius.Application.Recordings;
+using Gandrius.Infrastructure.Admin;
 using Gandrius.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -70,6 +71,29 @@ internal sealed class RecordingStore(GandriusDbContext database) : IRecordingSto
                     recording => new SpokenByVoiceRow { Text = recording.Text, Voice = recording.Voice, Hash = recording.Hash }));
                 await database.SaveChangesAsync(cancellation);
                 return missing.Count + missingByVoice.Count;
+            },
+            cancellationToken);
+
+    public async Task<Recording?> FindAsync(string hash, CancellationToken cancellationToken) =>
+        (await database.Recordings.AsNoTracking().SingleOrDefaultAsync(row => row.Hash == hash, cancellationToken))?.ToRecording();
+
+    public Task AddAsync(SentRecording sent, DateTimeOffset at, CancellationToken cancellationToken) =>
+        database.InLockedTransactionAsync(
+            SpokenLock,
+            async cancellation =>
+            {
+                var (recording, time) = (sent.Recording, at.ToUniversalTime());
+                var known = await database.Recordings.AsNoTracking()
+                    .SingleOrDefaultAsync(row => row.Hash == recording.Hash, cancellation);
+                RefuseAnother(recording, known?.ToRecording());
+                if (known is null)
+                {
+                    database.Add(StoredRecording.From(recording, time, sent.MadeFrom));
+                    database.Add(StoredChange.OfAddedRecording(time, sent.By, recording));
+                    await database.SaveChangesAsync(cancellation);
+                }
+
+                return true;
             },
             cancellationToken);
 

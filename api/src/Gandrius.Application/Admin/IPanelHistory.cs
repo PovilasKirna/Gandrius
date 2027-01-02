@@ -73,6 +73,9 @@ public enum HistoryKind
     RoleTaken,
     SignedOut,
     RecordingChosen,
+
+    /// <summary>It came as a file. Learners don't hear it yet.</summary>
+    RecordingAdded,
     LineAdded,
     LineChanged,
     LineTakenOut,

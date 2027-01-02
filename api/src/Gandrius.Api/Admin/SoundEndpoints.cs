@@ -53,7 +53,7 @@ internal static class SoundEndpoints
         }
 
         var kept = await recordings.ListAsync(new SoundPlace(SpokenText.KeyOf(text), voice), cancellationToken);
-        return TypedResults.Ok(kept.Select(one => new RecordingOfText(one.Recording, one.AddedAt, one.IsSpoken, one.Reads)));
+        return TypedResults.Ok(kept.Select(one => new RecordingOfText(one.Recording, one.AddedAt, one.IsSpoken, one.Reads, one.MadeFrom)));
     }
 
     private static async Task<Results<Ok<RecordingMade>, ProblemHttpResult>> MakeAsync(
@@ -111,7 +111,8 @@ internal sealed record RecordingOfText(
     Recording Recording,
     [property: Description("When it was made. For one with a number, only when it came into the database.")] DateTimeOffset AddedAt,
     [property: Description("Whether learners hear it now.")] bool IsSpoken,
-    [property: Description("What was typed for the voice to read. Null when it wasn't made in the panel.")] string? Reads);
+    [property: Description("What was typed for the voice to read. Null when it wasn't made in the panel.")] string? Reads,
+    [property: Description("For one that came as a file, what Claude made it from.")] string? MadeFrom);
 
 internal sealed record RecordingRequest(
     [property: Description("Made by the browser for each press of the button.")] Guid Id,

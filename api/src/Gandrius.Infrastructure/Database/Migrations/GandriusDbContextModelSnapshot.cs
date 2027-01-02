@@ -1435,6 +1435,11 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("added_at");
 
+                    b.Property<string>("MadeFrom")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("made_from");
+
                     b.Property<string>("Meaning")
                         .HasColumnType("text")
                         .HasColumnName("meaning");

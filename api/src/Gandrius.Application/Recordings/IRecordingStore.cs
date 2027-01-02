@@ -21,4 +21,10 @@ public interface IRecordingStore
         IReadOnlyList<Recording> byVoice,
         DateTimeOffset at,
         CancellationToken cancellationToken);
+
+    Task<Recording?> FindAsync(string hash, CancellationToken cancellationToken);
+
+    /// <summary>Adds one and notes it in the history, but no text plays it yet. Adding it again changes nothing.</summary>
+    /// <exception cref="RecordingNotSavedException">It's the recording of another text or voice.</exception>
+    Task AddAsync(SentRecording sent, DateTimeOffset at, CancellationToken cancellationToken);
 }

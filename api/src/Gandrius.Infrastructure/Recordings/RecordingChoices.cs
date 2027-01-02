@@ -24,7 +24,7 @@ internal sealed class RecordingChoices(GandriusDbContext database) : IRecordingC
         return
         [
             .. rows.Select(row => new KeptRecording(
-                row.Recording.ToRecording(), row.Recording.AddedAt, row.Recording.Hash == played, row.Reads)),
+                row.Recording.ToRecording(), row.Recording.AddedAt, row.Recording.Hash == played, row.Reads, row.Recording.MadeFrom)),
         ];
     }
 
@@ -42,7 +42,7 @@ internal sealed class RecordingChoices(GandriusDbContext database) : IRecordingC
             .ToListAsync(cancellationToken);
         return rows.ToLookup(
             row => row.Recording.Text,
-            row => new KeptRecording(row.Recording.ToRecording(), row.Recording.AddedAt, row.IsSpoken, row.Reads));
+            row => new KeptRecording(row.Recording.ToRecording(), row.Recording.AddedAt, row.IsSpoken, row.Reads, row.Recording.MadeFrom));
     }
 
     public async Task<ILookup<SoundPlace, KeptRecording>> ListInTalksAsync(
@@ -64,7 +64,7 @@ internal sealed class RecordingChoices(GandriusDbContext database) : IRecordingC
             .ToListAsync(cancellationToken);
         return rows.ToLookup(
             row => new SoundPlace(row.Recording.Text, row.Recording.Voice),
-            row => new KeptRecording(row.Recording.ToRecording(), row.Recording.AddedAt, row.IsSpoken, row.Reads));
+            row => new KeptRecording(row.Recording.ToRecording(), row.Recording.AddedAt, row.IsSpoken, row.Reads, row.Recording.MadeFrom));
     }
 
     public async Task<IReadOnlyDictionary<string, NewRecordings>> FindNewAsync(CancellationToken cancellationToken)

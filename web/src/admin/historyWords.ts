@@ -19,6 +19,7 @@ export function inWords({
     'role-taken': 'Took a role away',
     'signed-out': 'Signed someone out everywhere',
     'recording-chosen': isInTalks ? 'Chose a recording for talks' : 'Chose a recording',
+    'recording-added': 'Added a recording',
     'line-added': 'Added a line',
     'line-changed': 'Changed a line',
     'line-taken-out': 'Took a line out',

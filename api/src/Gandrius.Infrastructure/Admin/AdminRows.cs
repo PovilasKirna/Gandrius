@@ -88,6 +88,18 @@ internal sealed record StoredChange(
             ? JsonSerializer.Serialize(new { hash = after, inTalksBy = $"{voice}" })
             : JsonSerializer.Serialize(new { hash = after }));
 
+    public static StoredChange OfAddedRecording(DateTimeOffset at, Author by, Recording recording) => new(
+        Id: 0,
+        at.ToUniversalTime(),
+        by.Learner,
+        ChangeKind.RecordingAdded,
+        recording.Text,
+        Before: null,
+        JsonSerializer.Serialize(new { hash = recording.Hash }))
+    {
+        KeyId = by.Key,
+    };
+
     /// <returns>For a recording that was chosen for talks, the voice that plays it there.</returns>
     public Voice? ReadVoiceInTalks() => Enum.TryParse<Voice>(ValueOf(After, "inTalksBy"), out var voice) ? voice : null;
 
@@ -166,4 +178,7 @@ internal enum ChangeKind
 
     /// <summary>Its texts, its place, or how many lessons it has.</summary>
     TopicChanged,
+
+    /// <summary>It came as a file. Nothing plays it yet.</summary>
+    RecordingAdded,
 }

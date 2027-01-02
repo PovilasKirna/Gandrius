@@ -294,7 +294,12 @@ const Name = ({ one: { recording, addedAt }, isPicked }: NameProps) => (
 );
 
 /** Only what sets it apart from the others, because a line can have many. */
-function Details({ one: { recording, reads, isSpoken }, entry, saysInTheCourse, isPicked }: DetailsProps) {
+function Details({
+  one: { recording, reads, madeFrom, isSpoken },
+  entry,
+  saysInTheCourse,
+  isPicked,
+}: DetailsProps) {
   const { said } = useCheck();
   const check = said.soundOf(recording.hash);
   const { way, says } = recording;
@@ -303,7 +308,11 @@ function Details({ one: { recording, reads, isSpoken }, entry, saysInTheCourse, 
   const isUsual = way !== 'list' && reads === readsFor(way, entry.lt);
   return (
     <>
-      {way !== usualWay(entry).way && <span className="block">{WAYS[way]}</span>}
+      {madeFrom ? (
+        <span className="block">Made from: {madeFrom}</span>
+      ) : (
+        way !== usualWay(entry).way && <span className="block">{WAYS[way]}</span>
+      )}
       {says && (
         <span lang="lt" className="block">
           {capital(says)}

@@ -19,7 +19,7 @@ internal static class ClaudeEndpoint
         """
         The course of Gandrius, an app for learning Lithuanian. You see the draft, which learners only get with a release.
         Begin with get_course. Read one topic at a time with get_topic.
-        get_sounds has what people said about the recordings. You can't make or choose one.
+        get_sounds has what people said about the recordings. add_sound adds one that you have as a file. You can't have a voice read something, or choose the one that learners hear.
         For a new topic: add_topic, then try_lines with its list, and add_lines once nothing is wrong with it.
         Everything you write waits. A person who knows Lithuanian checks every line, and a person makes each release. You can do neither.
         If an answer gets lost, send the same again. Nothing is added twice.
@@ -31,6 +31,7 @@ internal static class ClaudeEndpoint
         var json = MakeJson();
         services.AddHttpContextAccessor();
         services.AddScoped<ReadChecks>();
+        services.AddSingleton<SoundTicket>();
         services
             .AddMcpServer(options =>
             {
@@ -53,10 +54,15 @@ internal static class ClaudeEndpoint
             }))
             .WithTools<CourseTools>(json)
             .WithTools<SoundTools>(json)
+            .WithTools<AddSoundTool>(json)
             .WithTools<EditTools>(json);
     }
 
-    public static void MapClaude(this IEndpointRouteBuilder routes) => routes.MapMcp("/mcp").ExcludeFromDescription();
+    public static void MapClaude(this IEndpointRouteBuilder routes)
+    {
+        routes.MapMcp("/mcp").ExcludeFromDescription();
+        routes.MapSoundUpload();
+    }
 
     /// <summary>
     /// Lets a request in with a key, and with nothing else. The answer never says what's wrong with one, and a cookie doesn't
