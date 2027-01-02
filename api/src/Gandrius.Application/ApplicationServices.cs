@@ -32,6 +32,7 @@ public static class ApplicationServices
             .AddScoped<ImportRecordings>()
             .AddScoped<MakeRecording>()
             .AddScoped<AddRecording>()
+            .AddScoped<WorkOnOrderList>()
             .AddScoped<SaveEvents>()
             .AddScoped<CreateGuest>()
             .AddScoped<WelcomeNewcomer>()

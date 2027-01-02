@@ -22,7 +22,17 @@ public interface IRecordingOrderStore
 /// <param name="At">When it was ordered.</param>
 /// <param name="Credits">What it cost, or the price as long as nobody knows.</param>
 public sealed record OrderedRecording(
-    Guid Id, DateTimeOffset At, int Credits, Recording? Recording, RecordingProblem? Problem);
+    Guid Id, DateTimeOffset At, int Credits, Recording? Recording, RecordingProblem? Problem)
+{
+    /// <summary>Longer than ElevenLabs and the store together may take.</summary>
+    private static readonly TimeSpan Longest = TimeSpan.FromMinutes(2);
+
+    /// <summary>When the server stopped in the middle, nobody could write that down. So it shows only with time.</summary>
+    public OrderedRecording AsOf(DateTimeOffset now) =>
+        this is { Recording: null, Problem: null } && now - At > Longest
+            ? this with { Problem = RecordingProblem.NoAnswer }
+            : this;
+}
 
 /// <param name="By">Whose account it was.</param>
 /// <param name="Name">What the others call them. Null when their account was erased.</param>

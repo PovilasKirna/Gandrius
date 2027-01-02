@@ -1,6 +1,6 @@
 # Making many recordings in the background
 
-Agreed, 2 January 2027. [The trial](../adr/0026-runs-that-start-each-other.md) worked, and nothing else is built yet. It changes ["Many at once"](admin-build.md#from-a-bad-recording-to-a-good-one) in the admin panel.
+Agreed, 2 January 2027. [The trial](../adr/0026-runs-that-start-each-other.md) worked. The server can make a list by now, but nothing in the panel begins one yet. It changes ["Many at once"](admin-build.md#from-a-bad-recording-to-a-good-one) in the admin panel.
 
 ## Why
 
@@ -54,11 +54,11 @@ sequenceDiagram
 
 **The last line of a run can be a slow one.** ElevenLabs gets 45 seconds to answer, and the store three tries of 15 seconds each. So a run that begins no more lines after a minute can still need over two and a half. Vercel cuts a request off after [five minutes](../adr/0026-runs-that-start-each-other.md#what-the-trial-showed), and then the sound would be paid and lost. A minute and two and a half leave enough room, but a run may not begin lines for much longer than that.
 
-**Stopping.** "Stop" is a wish on the list, not its end. The run reads it under the same lock with which it writes down the next order, so nothing is ordered after it. The list ends when the line in hand is finished, or counts as lost. Until then no other list can start.
+**Stopping.** "Stop" is a wish on the list, not its end. The run reads it under the same lock with which it writes down the next order, so nothing is ordered after it. The list ends when the line in hand is finished, or counts as lost. Until then no other list can start. When no run has the list, as between two runs, it ends at once.
 
 **Never paid twice.** Each line on the list has the id of its order from the beginning. `recording_orders` takes each id once, and the order is written down before anything is paid. If the server dies in the middle, that line counts as "no answer" after two minutes, as it does today, and the next run goes on with the next one. Nothing is ordered again by itself.
 
-**The secret.** A run needs `CRON_SECRET`, which Vercel's schedule sends already. Without it, it's a 401. Our own request sends it too, so its address comes from the settings of the deployment and **never from the request that came in**. Otherwise someone could have the secret sent to a site of their own. The test site is behind a Vercel sign-in, and [a token from Vercel](../adr/0026-runs-that-start-each-other.md#decision) gets the request past it.
+**The secret.** A run needs `CRON_SECRET`, which Vercel's schedule sends already. Without it, it's a 401. Our own request sends it too, so its address comes from the settings of the deployment (`VERCEL_PROJECT_PRODUCTION_URL` on the live site, `VERCEL_BRANCH_URL` on the test site) and **never from the request that came in**. Otherwise someone could have the secret sent to a site of their own. The test site is behind a Vercel sign-in, and [a token from Vercel](../adr/0026-runs-that-start-each-other.md#decision) gets the request past it.
 
 ## Not wasting credits
 
@@ -128,7 +128,7 @@ The hourly schedule wakes the database for about five minutes. The [reminders](r
 ## Steps, one pull request each
 
 1. *Done:* **try out the chain on the test site,** with pretend work and no credits. It works, and [decision 26](../adr/0026-runs-that-start-each-other.md) says what it showed.
-2. The two tables, the run and the schedule. Tests: two runs at once, a run that was given up for dead and comes back, a server that dies before and after paying, a stop while a line is being made, no credits, a key that goes missing, three problems in a row, also when one of them is a dead server, and an admin who becomes an editor.
+2. *Done:* the two tables, the run and the schedule. In the code it's an `OrderList`, and `WorkOnOrderList` is one run. Tests: two runs at once, a run that was given up for dead and comes back, a server that dies before and after paying, a stop while a line is being made, no credits, a key that goes missing, three problems in a row, also when one of them is a dead server, and an admin who becomes an editor.
 3. The four endpoints of the panel. Tests: the same list twice, two lists at once, another price, and someone without the right.
 4. Check uses them, and `useMany` goes. The board "Recordings that sound wrong" shows the new states first. Tests: closing the page and coming back, a list from someone else, and a second list that starts right after the first.
 

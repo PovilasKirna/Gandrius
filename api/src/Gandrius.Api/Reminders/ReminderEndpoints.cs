@@ -1,6 +1,5 @@
 using System.Buffers.Text;
-using System.Security.Cryptography;
-using System.Text;
+using Gandrius.Api.Hosting;
 using Gandrius.Application.Emails;
 using Gandrius.Application.Reminders;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -10,9 +9,6 @@ namespace Gandrius.Api.Reminders;
 /// <summary>For Vercel's schedule, and for people who come from an email or switch one off. See docs/design/reminders.md.</summary>
 internal static partial class ReminderEndpoints
 {
-    /// <summary>Vercel sends it with every scheduled request.</summary>
-    public const string Secret = "CRON_SECRET";
-
     private const string Off = "/off/{key}/{kind}";
 
     public static void MapReminders(this IEndpointRouteBuilder routes)
@@ -42,7 +38,7 @@ internal static partial class ReminderEndpoints
         ILoggerFactory loggers,
         CancellationToken cancellationToken)
     {
-        if (!IsFromSchedule(request, configuration[Secret]))
+        if (!request.IsFromSchedule(configuration))
         {
             return TypedResults.Unauthorized();
         }
@@ -93,15 +89,6 @@ internal static partial class ReminderEndpoints
         EmailKindName.TryRead(kind, out _) && Base64Url.IsValid(key)
             ? TypedResults.LocalRedirect($"/emails/off/{Uri.EscapeDataString(key)}/{kind}")
             : TypedResults.NotFound();
-
-    /// <summary>Without a secret in the settings, nobody can start a run.</summary>
-    private static bool IsFromSchedule(HttpRequest request, string? secret) =>
-        !string.IsNullOrEmpty(secret)
-        && CryptographicOperations.FixedTimeEquals(
-            Hash($"Bearer {secret}"), Hash(request.Headers.Authorization.ToString()));
-
-    /// <summary>Hashes have one length, so the time it takes doesn't give away the length of the secret.</summary>
-    private static byte[] Hash(string text) => SHA256.HashData(Encoding.UTF8.GetBytes(text));
 
     /// <summary>A container without time zones would send everything by UTC. The time in Vilnius shows it.</summary>
     [LoggerMessage(LogLevel.Information, "Sent {Sent} reminders. In Vilnius it's {LocalTime:yyyy-MM-dd HH:mm}")]

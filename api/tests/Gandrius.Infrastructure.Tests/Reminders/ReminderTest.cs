@@ -3,6 +3,7 @@ using Gandrius.Application.Accounts;
 using Gandrius.Application.Progress;
 using Gandrius.Application.Reminders;
 using Gandrius.Infrastructure.Tests.Accounts;
+using Gandrius.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Gandrius.Infrastructure.Tests.Reminders;
@@ -12,7 +13,7 @@ public abstract class ReminderTest : AccountTest
 {
     private protected FakeReminders Emails { get; } = new();
 
-    private protected SetClock Clock { get; } = new();
+    private protected SetClock Clock { get; } = new(Now);
 
     protected override void ConfigureServices(IServiceCollection services)
     {
@@ -47,13 +48,6 @@ public abstract class ReminderTest : AccountTest
     }
 
     protected static DateTimeOffset At(string time) => DateTimeOffset.Parse(time, CultureInfo.InvariantCulture);
-
-    private protected sealed class SetClock : TimeProvider
-    {
-        public DateTimeOffset Time { get; set; } = Now;
-
-        public override DateTimeOffset GetUtcNow() => Time;
-    }
 
     /// <summary>Gives its answers one after the other, and then says yes. Null is an error.</summary>
     private protected sealed class FakeReminders : IReminderEmails

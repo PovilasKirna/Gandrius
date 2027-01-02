@@ -14,9 +14,6 @@ public sealed partial class MakeRecording(
     TimeProvider clock,
     ILogger<MakeRecording> logger)
 {
-    /// <summary>Longer than ElevenLabs and the store together may take.</summary>
-    private static readonly TimeSpan Longest = TimeSpan.FromMinutes(2);
-
     /// <summary>False without the keys for ElevenLabs and the store.</summary>
     public bool IsPossible => voices.CanMake && files.CanSave;
 
@@ -27,7 +24,9 @@ public sealed partial class MakeRecording(
     {
         if (!IsPossible)
         {
-            return await orders.FindAsync(order.Id, cancellationToken) is { } earlier ? Judge(earlier) : null;
+            return await orders.FindAsync(order.Id, cancellationToken) is { } earlier
+                ? earlier.AsOf(clock.GetUtcNow())
+                : null;
         }
 
         if (await orders.AddAsync(order, by, clock.GetUtcNow(), cancellationToken))
@@ -37,15 +36,11 @@ public sealed partial class MakeRecording(
 
         var ordered = await orders.FindAsync(order.Id, CancellationToken.None)
             ?? throw new InvalidOperationException($"The order {order.Id} is missing");
-        return Judge(ordered);
+        return ordered.AsOf(clock.GetUtcNow());
     }
 
-    private OrderedRecording Judge(OrderedRecording ordered) =>
-        ordered is { Recording: null, Problem: null } && clock.GetUtcNow() - ordered.At > Longest
-            ? ordered with { Problem = RecordingProblem.NoAnswer }
-            : ordered;
-
-    private async Task MakeAsync(RecordingOrder order)
+    /// <summary>Makes what was just written down, and notes what became of it. It's paid, so it can't be cancelled.</summary>
+    public async Task MakeAsync(RecordingOrder order)
     {
         var credits = 0;
         try
