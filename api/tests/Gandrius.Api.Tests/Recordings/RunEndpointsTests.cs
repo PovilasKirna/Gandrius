@@ -1,5 +1,4 @@
 using System.Buffers.Text;
-using System.Collections.Concurrent;
 using System.Net;
 using System.Security.Cryptography;
 using Gandrius.Api.Recordings;
@@ -37,7 +36,7 @@ public sealed class RunEndpointsTests(ReleasedCourse released) : IClassFixture<R
     [InlineData(null, "Bearer ")]
     public async Task NobodyElseCanStartARun(string? secret, string? authorization)
     {
-        using var vercel = new Vercel();
+        using var vercel = new FakeVercel();
         using var api = On(vercel, secret: secret);
         var list = await AddListAsync(api, "Kava.");
 
@@ -51,7 +50,7 @@ public sealed class RunEndpointsTests(ReleasedCourse released) : IClassFixture<R
     [PostgresFact]
     public async Task WithoutAListThereIsNothingToDo()
     {
-        using var vercel = new Vercel();
+        using var vercel = new FakeVercel();
         using var api = On(vercel);
 
         using var response = await RunAsync(api, $"Bearer {Secret}");
@@ -63,7 +62,7 @@ public sealed class RunEndpointsTests(ReleasedCourse released) : IClassFixture<R
     [PostgresFact]
     public async Task EachRunStartsTheNextWithItsOwnTokenUntilTheListIsDone()
     {
-        using var vercel = new Vercel();
+        using var vercel = new FakeVercel();
         using var api = On(vercel);
         vercel.InnerHandler = api.Server.CreateHandler();
         var list = await AddListAsync(api, "Kava.", "Arbata.", "Pienas.", "Duona.");
@@ -83,7 +82,7 @@ public sealed class RunEndpointsTests(ReleasedCourse released) : IClassFixture<R
     [InlineData("preview", "https://test.example/api/recordings/run")]
     public async Task TheSecretOnlyGoesToTheAddressInTheSettings(string site, string expected)
     {
-        using var vercel = new Vercel { InnerHandler = new Answers(HttpStatusCode.OK) };
+        using var vercel = new FakeVercel { InnerHandler = new Answers(HttpStatusCode.OK) };
         using var api = On(vercel, site);
         await AddListAsync(api, "Kava.", "Arbata.");
         _voices.WhileReading = PassAMinuteAsync;
@@ -100,7 +99,7 @@ public sealed class RunEndpointsTests(ReleasedCourse released) : IClassFixture<R
     [PostgresFact]
     public async Task ARunThatDoesNotBeginIsTriedAgain()
     {
-        using var vercel = new Vercel { InnerHandler = new Answers(null, HttpStatusCode.Found, HttpStatusCode.OK) };
+        using var vercel = new FakeVercel { InnerHandler = new Answers(null, HttpStatusCode.Found, HttpStatusCode.OK) };
         using var api = On(vercel);
         await AddListAsync(api, "Kava.", "Arbata.");
         _voices.WhileReading = PassAMinuteAsync;
@@ -114,7 +113,7 @@ public sealed class RunEndpointsTests(ReleasedCourse released) : IClassFixture<R
     [PostgresFact]
     public async Task AfterThreeTriesTheListIsLeftToTheSchedule()
     {
-        using var vercel = new Vercel { InnerHandler = new Answers(HttpStatusCode.Found) };
+        using var vercel = new FakeVercel { InnerHandler = new Answers(HttpStatusCode.Found) };
         using var api = On(vercel);
         var list = await AddListAsync(api, "Kava.", "Arbata.");
         _voices.WhileReading = PassAMinuteAsync;
@@ -134,7 +133,7 @@ public sealed class RunEndpointsTests(ReleasedCourse released) : IClassFixture<R
         Assert.Equal(["Rima: Kava.", "Rima: Arbata."], _voices.Read);
     }
 
-    private WebApplicationFactory<Program> On(Vercel vercel, string site = "preview", string? secret = Secret) =>
+    private WebApplicationFactory<Program> On(FakeVercel vercel, string site = "preview", string? secret = Secret) =>
         released.Api.WithWebHostBuilder(host => host
             .UseSetting("VERCEL_ENV", site)
             .UseSetting("VERCEL_PROJECT_PRODUCTION_URL", "live.example")
@@ -164,7 +163,8 @@ public sealed class RunEndpointsTests(ReleasedCourse released) : IClassFixture<R
             Guid.NewGuid(),
             ona,
             [.. reads.Select(read => RecordingOrder.Read(Guid.NewGuid(), read, Voice.Rima, RecordingWay.Alone, read)!)]);
-        Assert.True(await scope.ServiceProvider.GetRequiredService<IOrderListStore>().AddAsync(list, _clock.Time, default));
+        Assert.Equal(
+            list.Id, await scope.ServiceProvider.GetRequiredService<IOrderListStore>().AddAsync(list, _clock.Time, default));
         return list.Id;
     }
 
@@ -196,22 +196,6 @@ public sealed class RunEndpointsTests(ReleasedCourse released) : IClassFixture<R
         }
 
         return await api.CreateClient().SendAsync(request);
-    }
-
-    private sealed record Call(string Address, string? Authorization, string? Token);
-
-    /// <summary>Does what Vercel does: every request that comes in gets a new token.</summary>
-    private sealed class Vercel : DelegatingHandler
-    {
-        public ConcurrentQueue<Call> Calls { get; } = new();
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            var token = request.Headers.TryGetValues(NextRun.TokenForVercel, out var tokens) ? tokens.Single() : null;
-            Calls.Enqueue(new Call(request.RequestUri!.AbsoluteUri, request.Headers.Authorization?.ToString(), token));
-            request.Headers.Add(NextRun.TokenFromVercel, $"token {Calls.Count}");
-            return base.SendAsync(request, cancellationToken);
-        }
     }
 
     /// <summary>Gives its answers one after the other, and the last one again and again. Null is no answer.</summary>

@@ -75,6 +75,10 @@ internal sealed class StoredOrder
         At = at.ToUniversalTime(),
         Credits = order.Credits,
     };
+
+    /// <param name="recording">The one with its hash.</param>
+    public OrderedRecording ToOrdered(StoredRecording? recording) =>
+        new(Id, At, Credits, recording?.ToRecording(), Problem);
 }
 
 /// <summary>Which recording a text plays now.</summary>

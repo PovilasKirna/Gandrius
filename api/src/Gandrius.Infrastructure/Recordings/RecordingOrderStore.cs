@@ -65,9 +65,7 @@ internal sealed class RecordingOrderStore(GandriusDbContext database) : IRecordi
                 recording => recording.Hash,
                 (order, recording) => new { Order = order, Recording = recording })
             .SingleOrDefaultAsync(cancellationToken);
-        return row is null
-            ? null
-            : new OrderedRecording(id, row.Order.At, row.Order.Credits, row.Recording?.ToRecording(), row.Order.Problem);
+        return row?.Order.ToOrdered(row.Recording);
     }
 
     public async Task<IReadOnlyList<UsedCredits>> CountCreditsAsync(

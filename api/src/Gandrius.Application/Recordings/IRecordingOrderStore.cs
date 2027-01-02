@@ -29,9 +29,12 @@ public sealed record OrderedRecording(
 
     /// <summary>When the server stopped in the middle, nobody could write that down. So it shows only with time.</summary>
     public OrderedRecording AsOf(DateTimeOffset now) =>
-        this is { Recording: null, Problem: null } && now - At > Longest
+        this is { Recording: null, Problem: null } && At < LostBefore(now)
             ? this with { Problem = RecordingProblem.NoAnswer }
             : this;
+
+    /// <summary>An order from before this time gets no answer any more.</summary>
+    public static DateTimeOffset LostBefore(DateTimeOffset now) => now - Longest;
 }
 
 /// <param name="By">Whose account it was.</param>

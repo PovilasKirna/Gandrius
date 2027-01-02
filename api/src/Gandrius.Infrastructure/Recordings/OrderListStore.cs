@@ -6,20 +6,58 @@ namespace Gandrius.Infrastructure.Recordings;
 
 internal sealed class OrderListStore(GandriusDbContext database) : IOrderListStore
 {
-    public Task<bool> AddAsync(OrderList list, DateTimeOffset at, CancellationToken cancellationToken) =>
-        LockedAsync(
+    public Task<Guid?> AddAsync(OrderList list, DateTimeOffset at, CancellationToken cancellationToken) =>
+        LockedAsync<Guid?>(
             async cancellation =>
             {
-                if (await database.OrderLists.AnyAsync(row => row.Id == list.Id || row.EndedAt == null, cancellation))
+                var others = await database.OrderLists.Where(row => row.Id == list.Id || row.EndedAt == null)
+                    .Select(row => row.Id)
+                    .ToListAsync(cancellation);
+                if (others.Count > 0)
                 {
-                    return false;
+                    return others.Contains(list.Id) ? list.Id : others[0];
+                }
+
+                var orders = list.Orders.Select(order => order.Id).ToList();
+                if (await database.OrderListLines.AnyAsync(line => orders.Contains(line.OrderId), cancellation))
+                {
+                    return null;
                 }
 
                 database.Add(StoredOrderList.From(list, at));
                 database.AddRange(list.Orders.Select((order, index) => StoredOrderListLine.From(list.Id, index + 1, order)));
-                return true;
+                return list.Id;
             },
             cancellationToken);
+
+    public Task<OrderListProgress?> FindAsync(Guid list, DateTimeOffset now, CancellationToken cancellationToken) =>
+        FindFirstAsync(database.OrderLists.Where(row => row.Id == list), now, cancellationToken);
+
+    public Task<OrderListProgress?> FindLatestAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
+        FindFirstAsync(database.OrderLists.OrderByDescending(row => row.At), now, cancellationToken);
+
+    public async Task<IReadOnlyList<MadeLine>> ListMadeAsync(
+        Guid list, int after, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var rows = await database.OrderListLines.AsNoTracking()
+            .Where(line => line.ListId == list && line.Number > after)
+            .Join(database.RecordingOrders, line => line.OrderId, order => order.Id, (line, order) => new { Line = line, Order = order })
+            .LeftJoin(
+                database.Recordings,
+                row => row.Order.Hash,
+                recording => recording.Hash,
+                (row, recording) => new { row.Line, row.Order, Recording = recording })
+            .OrderBy(row => row.Line.Number)
+            .ToListAsync(cancellationToken);
+        return
+        [
+            .. rows
+                .Select(row => (row.Line, Order: row.Order.ToOrdered(row.Recording).AsOf(now)))
+                .TakeWhile(row => row.Order is not { Recording: null, Problem: null })
+                .Select(row => new MadeLine(
+                    row.Line.Number, row.Line.Text, row.Line.Voice, row.Order.Recording, row.Order.Problem)),
+        ];
+    }
 
     public Task StopAsync(Guid list, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
         LockedAsync(
@@ -81,10 +119,7 @@ internal sealed class OrderListStore(GandriusDbContext database) : IOrderListSto
             .ToListAsync(cancellationToken);
         return new OrderListRest(
             next?.ToOrder(),
-            [
-                .. ordered.Select(row => new OrderedRecording(
-                    row.Order.Id, row.Order.At, row.Order.Credits, row.Recording?.ToRecording(), row.Order.Problem)),
-            ]);
+            [.. ordered.Select(row => row.Order.ToOrdered(row.Recording))]);
     }
 
     public Task<TurnResult> OrderAsync(
@@ -119,6 +154,39 @@ internal sealed class OrderListStore(GandriusDbContext database) : IOrderListSto
                 return row.EndedBecause;
             },
             cancellationToken);
+
+    private async Task<OrderListProgress?> FindFirstAsync(
+        IQueryable<StoredOrderList> lists, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var lostBefore = OrderedRecording.LostBefore(now).ToUniversalTime();
+        var orders = database.OrderListLines
+            .Join(database.RecordingOrders, line => line.OrderId, order => order.Id, (line, order) => new { line.ListId, Order = order });
+        var row = await lists.AsNoTracking()
+            .Select(list => new
+            {
+                List = list,
+                Name = database.Members.Where(member => member.LearnerId == list.By)
+                    .Select(member => member.Name)
+                    .FirstOrDefault(),
+                Lines = database.OrderListLines.Count(line => line.ListId == list.Id),
+                Made = orders.Count(row => row.ListId == list.Id && row.Order.Hash != null),
+                Failed = orders.Count(row => row.ListId == list.Id && row.Order.Hash == null
+                    && (row.Order.Problem != null || row.Order.At < lostBefore)),
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        return row is null
+            ? null
+            : new OrderListProgress(
+                row.List.Id,
+                row.List.By,
+                row.Name,
+                row.List.At,
+                row.Lines,
+                row.Made,
+                row.Failed,
+                IsStopping: row.List is { StopAt: not null, EndedAt: null },
+                row.List.EndedBecause);
+    }
 
     private Task<TurnResult> UnlessStoppedAsync(
         OrderListTurn turn, Action<StoredOrderList> change, CancellationToken cancellationToken) =>
