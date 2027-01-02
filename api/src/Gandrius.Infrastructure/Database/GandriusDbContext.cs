@@ -49,6 +49,10 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
 
     public DbSet<StoredOrder> RecordingOrders => Set<StoredOrder>();
 
+    public DbSet<StoredOrderList> OrderLists => Set<StoredOrderList>();
+
+    public DbSet<StoredOrderListLine> OrderListLines => Set<StoredOrderListLine>();
+
     public DbSet<StoredCheck> Checks => Set<StoredCheck>();
 
     public DbSet<TakenBackCheck> ChecksTakenBack => Set<TakenBackCheck>();

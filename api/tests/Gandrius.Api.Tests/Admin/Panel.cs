@@ -5,6 +5,7 @@ using Gandrius.Api.Tests.Accounts;
 using Gandrius.Api.Tests.Course;
 using Gandrius.Application.Accounts;
 using Gandrius.Application.Admin;
+using Gandrius.Tests.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;

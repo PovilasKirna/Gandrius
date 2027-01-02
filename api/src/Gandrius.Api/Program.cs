@@ -36,6 +36,7 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(direct: isCommand, builder.Configuration[CookieKeySettings.Certificate]);
 builder.Services.AddEmails(orToLog: builder.Environment.IsDevelopment());
 builder.Services.AddRecordings();
+builder.Services.AddRecordingRuns();
 builder.Services.AddScoped<CourseEditing>().AddScoped<ReadLine>();
 builder.Services.AddClaude();
 
@@ -59,6 +60,7 @@ api.MapOpenApi("/openapi/{documentName}.json");
 api.MapHealth();
 api.MapCourse();
 api.MapRecordings();
+api.MapRecordingRuns();
 api.MapProgress();
 api.MapAccount();
 api.MapReminders();

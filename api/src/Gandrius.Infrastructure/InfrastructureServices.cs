@@ -95,6 +95,7 @@ public static class InfrastructureServices
         .AddScoped<IRecordingStore, RecordingStore>()
         .AddScoped<IRecordingChoices, RecordingChoices>()
         .AddScoped<IRecordingOrderStore, RecordingOrderStore>()
+        .AddScoped<IOrderListStore, OrderListStore>()
         .AddScoped<ICheckStore, CheckStore>()
         .AddScoped<IWrongAnswers, WrongAnswers>()
         .AddScoped<IInsights, InsightViews>()

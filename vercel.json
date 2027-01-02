@@ -26,7 +26,8 @@
     }
   },
   "schedules": {
-    "emails": { "schedule": "0 * * * *", "path": "/api/emails/send" }
+    "emails": { "schedule": "0 * * * *", "path": "/api/emails/send" },
+    "recordings": { "schedule": "0 * * * *", "path": "/api/recordings/run" }
   },
   "redirects": [
     {

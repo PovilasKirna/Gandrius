@@ -1327,6 +1327,104 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("recording_orders", "course");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Recordings.StoredOrderList", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid>("By")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by");
+
+                    b.Property<int>("Credits")
+                        .HasColumnType("integer")
+                        .HasColumnName("credits");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<string>("EndedBecause")
+                        .HasColumnType("text")
+                        .HasColumnName("ended_because");
+
+                    b.Property<Guid?>("Run")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run");
+
+                    b.Property<DateTimeOffset?>("RunUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("run_until");
+
+                    b.Property<DateTimeOffset?>("StopAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("stop_at");
+
+                    b.Property<Guid?>("StopBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stop_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_recording_lists");
+
+                    b.ToTable("recording_lists", "course");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Recordings.StoredOrderListLine", b =>
+                {
+                    b.Property<Guid>("ListId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("list_id");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Meaning")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("meaning");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<string>("Reads")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("reads");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<string>("Voice")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("voice");
+
+                    b.Property<string>("Way")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("way");
+
+                    b.HasKey("ListId", "Number")
+                        .HasName("pk_recording_list_lines");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_recording_list_lines_order_id");
+
+                    b.ToTable("recording_list_lines", "course");
+                });
+
             modelBuilder.Entity("Gandrius.Infrastructure.Recordings.StoredRecording", b =>
                 {
                     b.Property<string>("Hash")
@@ -1831,6 +1929,16 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasForeignKey("Hash")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_recording_orders_recordings_hash");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Recordings.StoredOrderListLine", b =>
+                {
+                    b.HasOne("Gandrius.Infrastructure.Recordings.StoredOrderList", null)
+                        .WithMany()
+                        .HasForeignKey("ListId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_recording_list_lines_recording_lists_list_id");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Reminders.SentEmail", b =>

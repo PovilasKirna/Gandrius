@@ -6,8 +6,10 @@ namespace Gandrius.Infrastructure.Recordings;
 
 internal sealed class RecordingOrderStore(GandriusDbContext database) : IRecordingOrderStore
 {
-    /// <summary>Any number will do, as long as nothing else in this database locks it.</summary>
-    private const long OrderLock = 7_201_007;
+    /// <summary>
+    /// For orders and for lists of them. Any number will do, as long as nothing else in this database locks it.
+    /// </summary>
+    public const long OrderLock = 7_201_007;
 
     public Task<bool> AddAsync(RecordingOrder order, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(

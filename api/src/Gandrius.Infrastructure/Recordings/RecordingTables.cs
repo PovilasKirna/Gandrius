@@ -5,13 +5,16 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Gandrius.Infrastructure.Recordings;
 
 /// <summary>
-/// The recordings, and which one each text plays. The migration adds what a model can't say: a recording can only be added.
+/// The recordings, and which one each text plays. The migrations add what a model can't say: a recording can only be added,
+/// and only one list of orders can be without an end.
 /// </summary>
 internal sealed class RecordingTables
     : IEntityTypeConfiguration<StoredRecording>,
         IEntityTypeConfiguration<SpokenRow>,
         IEntityTypeConfiguration<SpokenByVoiceRow>,
-        IEntityTypeConfiguration<StoredOrder>
+        IEntityTypeConfiguration<StoredOrder>,
+        IEntityTypeConfiguration<StoredOrderList>,
+        IEntityTypeConfiguration<StoredOrderListLine>
 {
     private const string Schema = "course";
 
@@ -58,5 +61,26 @@ internal sealed class RecordingTables
         builder.Property(order => order.Reads).HasMaxLength(RecordingOrder.MaxLength);
         builder.HasOne<StoredRecording>().WithMany().HasForeignKey(order => order.Hash).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(order => order.At);
+    }
+
+    public void Configure(EntityTypeBuilder<StoredOrderList> builder)
+    {
+        builder.ToTable("recording_lists", Schema);
+        builder.Property(list => list.Id).ValueGeneratedNever();
+        builder.Property(list => list.EndedBecause).HasConversion<string>();
+    }
+
+    public void Configure(EntityTypeBuilder<StoredOrderListLine> builder)
+    {
+        builder.ToTable("recording_list_lines", Schema);
+        builder.HasKey(line => new { line.ListId, line.Number });
+        builder.Property(line => line.Voice).HasConversion<string>();
+        builder.Property(line => line.Way).HasConversion<string>();
+        builder.Property(line => line.Reads).HasMaxLength(RecordingOrder.MaxLength);
+        builder.Property(line => line.Meaning).HasMaxLength(RecordingOrder.MaxLength);
+        builder.HasOne<StoredOrderList>().WithMany().HasForeignKey(line => line.ListId).OnDelete(DeleteBehavior.Restrict);
+
+        // The order itself comes later, so this can't lead to its table.
+        builder.HasIndex(line => line.OrderId).IsUnique();
     }
 }
