@@ -3,7 +3,7 @@ namespace Gandrius.Application.Recordings;
 /// <summary>What was ordered, by whom, and what it cost. It's written down before anything is paid.</summary>
 public interface IRecordingOrderStore
 {
-    /// <returns>False when it's there already.</returns>
+    /// <returns>False when it's there already, or when a list has a line with this id.</returns>
     Task<bool> AddAsync(RecordingOrder order, Guid by, DateTimeOffset at, CancellationToken cancellationToken);
 
     /// <summary>Adds the recording, but no text plays it yet.</summary>

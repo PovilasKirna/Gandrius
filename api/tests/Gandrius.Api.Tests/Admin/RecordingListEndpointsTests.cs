@@ -245,9 +245,7 @@ public sealed class RecordingListEndpointsTests : IClassFixture<ReleasedCourse>,
     {
         var ona = await _panel!.NewMemberAsync(Role.Admin);
         var list = NewList("Arbata.");
-        using (var single = await ona.Browser.PostAsJsonAsync(
-            "/api/admin/recordings",
-            new { id = list.Lines[0].Id, text = "Kava.", voice = "rima", way = "alone", reads = "Kava.", credits = 5 }))
+        using (var single = await MakeOneAsync(ona, list.Lines[0].Id, "Kava."))
         {
             Assert.Equal(HttpStatusCode.OK, single.StatusCode);
         }
@@ -257,6 +255,25 @@ public sealed class RecordingListEndpointsTests : IClassFixture<ReleasedCourse>,
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Null(await ReadLatestAsync(ona));
+    }
+
+    [PostgresFact]
+    public async Task ASingleRecordingCannotHaveTheIdOfALineThatIsStillWaiting()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var ready = Hold();
+        var list = NewList("Kava.", "Arbata.");
+        await StartAsync(ona, list);
+        await WaitUntilAsync(() => Voices.Read.Count == 1);
+
+        using (var single = await MakeOneAsync(ona, list.Lines[1].Id, "Pienas."))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, single.StatusCode);
+        }
+
+        ready.SetResult();
+        await WaitForEndAsync(ona, list.Id);
+        Assert.Equal(["Rima: Kava.", "Rima: Arbata."], Voices.Read);
     }
 
     [PostgresFact]
@@ -305,6 +322,11 @@ public sealed class RecordingListEndpointsTests : IClassFixture<ReleasedCourse>,
         Voices.Ready = ready.Task;
         return ready;
     }
+
+    /// <summary>A single recording, without a list.</summary>
+    private static Task<HttpResponseMessage> MakeOneAsync(Panel.Person person, Guid id, string text) =>
+        person.Browser.PostAsJsonAsync(
+            "/api/admin/recordings", new { id, text, voice = "rima", way = "alone", reads = text, credits = text.Length });
 
     private static Task<HttpResponseMessage> SendAsync(Panel.Person person, NewRecordings list) =>
         person.Browser.PostAsJsonAsync(Lists, list);

@@ -16,7 +16,9 @@ internal sealed class RecordingOrderStore(GandriusDbContext database) : IRecordi
             OrderLock,
             async cancellation =>
             {
-                if (await database.RecordingOrders.AnyAsync(row => row.Id == order.Id, cancellation))
+                // The run would take a waiting line with this id for made.
+                if (await database.RecordingOrders.AnyAsync(row => row.Id == order.Id, cancellation)
+                    || await database.OrderListLines.AnyAsync(line => line.OrderId == order.Id, cancellation))
                 {
                     return false;
                 }

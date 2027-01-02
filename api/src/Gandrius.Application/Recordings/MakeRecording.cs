@@ -19,24 +19,18 @@ public sealed partial class MakeRecording(
 
     /// <param name="by">Whose account it is.</param>
     /// <param name="cancellationToken">Only until it's ordered. After that it's paid, so it's also finished.</param>
-    /// <returns>Null without the keys, unless it was ordered while they were there.</returns>
+    /// <returns>
+    /// Null without the keys, unless it was ordered while they were there. Also null when its id belongs to a line of a list that
+    /// still waits for its turn.
+    /// </returns>
     public async Task<OrderedRecording?> ExecuteAsync(RecordingOrder order, Guid by, CancellationToken cancellationToken)
     {
-        if (!IsPossible)
-        {
-            return await orders.FindAsync(order.Id, cancellationToken) is { } earlier
-                ? earlier.AsOf(clock.GetUtcNow())
-                : null;
-        }
-
-        if (await orders.AddAsync(order, by, clock.GetUtcNow(), cancellationToken))
+        if (IsPossible && await orders.AddAsync(order, by, clock.GetUtcNow(), cancellationToken))
         {
             await MakeAsync(order);
         }
 
-        var ordered = await orders.FindAsync(order.Id, CancellationToken.None)
-            ?? throw new InvalidOperationException($"The order {order.Id} is missing");
-        return ordered.AsOf(clock.GetUtcNow());
+        return (await orders.FindAsync(order.Id, CancellationToken.None))?.AsOf(clock.GetUtcNow());
     }
 
     /// <summary>Makes what was just written down, and notes what became of it. It's paid, so it can't be cancelled.</summary>
